@@ -2,15 +2,24 @@ package io.casehub.eidos.org.runtime.trust;
 
 import io.casehub.eidos.api.EvidenceDiversityLevel;
 import org.junit.jupiter.api.Test;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import static org.assertj.core.api.Assertions.*;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DefaultCrossUnitEvidenceAssessorTest {
 
+    private static final io.casehub.eidos.api.TrustObservabilityCollector NOOP = new io.casehub.eidos.api.TrustObservabilityCollector() {
+        @Override public void record(io.casehub.eidos.api.TrustObservabilitySignal signal) {}
+        @Override public io.casehub.eidos.api.TrustObservabilitySnapshot snapshot(String t) { return io.casehub.eidos.api.TrustObservabilitySnapshot.EMPTY; }
+        @Override public io.casehub.eidos.api.AgentObservabilitySnapshot snapshot(String t, String a) { return io.casehub.eidos.api.AgentObservabilitySnapshot.EMPTY; }
+    };
+
     private final DefaultCrossUnitEvidenceAssessor assessor =
-            new DefaultCrossUnitEvidenceAssessor(2);
+            new DefaultCrossUnitEvidenceAssessor(2, NOOP);
 
     @Test
     void null_snapshots_returns_unknown() {
@@ -98,7 +107,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
 
     @Test
     void threshold_one_makes_single_cross_unit_sufficient() {
-        var assessor1 = new DefaultCrossUnitEvidenceAssessor(1);
+        var assessor1 = new DefaultCrossUnitEvidenceAssessor(1, NOOP);
         var snapshots = List.of(
                 Map.<String, Object>of("org-distance", 1),
                 Map.<String, Object>of("org-distance", 2));
@@ -108,9 +117,9 @@ class DefaultCrossUnitEvidenceAssessorTest {
 
     @Test
     void invalid_threshold_rejected() {
-        assertThatThrownBy(() -> new DefaultCrossUnitEvidenceAssessor(0))
+        assertThatThrownBy(() -> new DefaultCrossUnitEvidenceAssessor(0, NOOP))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new DefaultCrossUnitEvidenceAssessor(-1))
+        assertThatThrownBy(() -> new DefaultCrossUnitEvidenceAssessor(-1, NOOP))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -133,5 +142,31 @@ class DefaultCrossUnitEvidenceAssessorTest {
         var result = assessor.assess("t1", "a1", snapshots);
         assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
         assertThat(result.sameUnitCount()).isEqualTo(0);
+    }
+
+    @Test
+    void assessRecordsDiversitySignal() {
+        var signals = new java.util.ArrayList<io.casehub.eidos.api.TrustObservabilitySignal>();
+        io.casehub.eidos.api.TrustObservabilityCollector collector = new io.casehub.eidos.api.TrustObservabilityCollector() {
+            @Override
+            public void record(io.casehub.eidos.api.TrustObservabilitySignal signal)            {signals.add(signal);}
+
+            @Override
+            public io.casehub.eidos.api.TrustObservabilitySnapshot snapshot(String t)           {return io.casehub.eidos.api.TrustObservabilitySnapshot.EMPTY;}
+
+            @Override
+            public io.casehub.eidos.api.AgentObservabilitySnapshot snapshot(String t, String a) {return io.casehub.eidos.api.AgentObservabilitySnapshot.EMPTY;}
+        };
+        var a = new DefaultCrossUnitEvidenceAssessor(2, collector);
+        var snapshots = List.of(
+                Map.<String, Object>of("org-distance", 1),
+                Map.<String, Object>of("org-distance", 2),
+                Map.<String, Object>of("org-distance", 3));
+        a.assess("tenant-1", "agent-1", snapshots);
+        assertThat(signals).hasSize(1);
+        var signal = (io.casehub.eidos.api.TrustObservabilitySignal.DiversitySignal) signals.getFirst();
+        assertThat(signal.tenancyId()).isEqualTo("tenant-1");
+        assertThat(signal.scoredAgentId()).isEqualTo("agent-1");
+        assertThat(signal.assessment().level()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
     }
 }

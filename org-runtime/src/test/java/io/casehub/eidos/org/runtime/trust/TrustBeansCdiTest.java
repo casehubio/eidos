@@ -6,11 +6,11 @@ import io.casehub.eidos.api.AgentQuery;
 import io.casehub.eidos.api.AgentRegistry;
 import io.casehub.eidos.api.CapabilityHealth;
 import io.casehub.eidos.api.OrgAwareDispatch;
+import io.casehub.ledger.api.spi.AttestationRelevanceContext;
 import io.casehub.ledger.api.spi.AttestationRelevanceFactor;
 import io.casehub.ledger.api.spi.LedgerAttestationEnricher;
-import io.quarkus.test.junit.QuarkusTest;
-import io.casehub.ledger.api.spi.AttestationRelevanceContext;
 import io.casehub.platform.api.identity.ActorType;
+import io.quarkus.test.junit.QuarkusTest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
@@ -79,4 +79,17 @@ class TrustBeansCdiTest {
             return new CapabilityStatus.Ready();
         }
     }
+
+    @ApplicationScoped
+    static class StubTrustObservabilityCollector implements io.casehub.eidos.api.TrustObservabilityCollector {
+        @Override
+        public void record(io.casehub.eidos.api.TrustObservabilitySignal signal)                          {}
+
+        @Override
+        public io.casehub.eidos.api.TrustObservabilitySnapshot snapshot(String tenancyId)                 {return io.casehub.eidos.api.TrustObservabilitySnapshot.EMPTY;}
+
+        @Override
+        public io.casehub.eidos.api.AgentObservabilitySnapshot snapshot(String tenancyId, String agentId) {return io.casehub.eidos.api.AgentObservabilitySnapshot.EMPTY;}
+    }
+
 }

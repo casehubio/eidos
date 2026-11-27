@@ -1,6 +1,8 @@
 package io.casehub.eidos.org.runtime.trust;
 
 import io.casehub.eidos.api.CrossUnitEvidenceAssessment;
+import io.casehub.eidos.api.TrustObservabilityCollector;
+import io.casehub.eidos.api.TrustObservabilitySignal;
 import io.casehub.eidos.api.CrossUnitEvidenceAssessor;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -14,16 +16,20 @@ import java.util.Map;
 public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssessor {
 
     private final int minCrossUnit;
+    private final TrustObservabilityCollector observabilityCollector;
+
 
     public DefaultCrossUnitEvidenceAssessor(
             @ConfigProperty(name = "casehub.eidos.trust.diversity.min-cross-unit",
                             defaultValue = "2")
-            int minCrossUnit) {
+            int minCrossUnit,
+            TrustObservabilityCollector observabilityCollector) {
         if (minCrossUnit < 1) {
             throw new IllegalArgumentException(
                     "minCrossUnit must be >= 1, got: " + minCrossUnit);
         }
         this.minCrossUnit = minCrossUnit;
+        this.observabilityCollector = observabilityCollector;
     }
 
     @Override
@@ -46,23 +52,30 @@ public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssess
             }
         }
 
+        CrossUnitEvidenceAssessment result;
+
         if (sameUnit == 0 && crossUnit == 0) {
-            return new CrossUnitEvidenceAssessment(0, 0, unknown,
-                                                   EvidenceDiversityLevel.UNKNOWN, List.of());
+            result = new CrossUnitEvidenceAssessment(0, 0, unknown,
+                                                     EvidenceDiversityLevel.UNKNOWN, List.of());
+        } else {
+            EvidenceDiversityLevel level = crossUnit >= minCrossUnit
+                                           ? EvidenceDiversityLevel.DIVERSE
+                                           : EvidenceDiversityLevel.HOMOGENEOUS;
+
+            List<String> warnings = new ArrayList<>();
+            if (level == EvidenceDiversityLevel.HOMOGENEOUS) {
+                int total = sameUnit + crossUnit;
+                warnings.add("cross-unit: " + crossUnit + "/" + total
+                             + " (threshold: " + minCrossUnit + ")");
+            }
+
+            result = new CrossUnitEvidenceAssessment(sameUnit, crossUnit, unknown,
+                                                     level, warnings);
         }
 
-        EvidenceDiversityLevel level = crossUnit >= minCrossUnit
-                                       ? EvidenceDiversityLevel.DIVERSE
-                                       : EvidenceDiversityLevel.HOMOGENEOUS;
+        observabilityCollector.record(new TrustObservabilitySignal.DiversitySignal(
+                tenancyId, scoredAgentId, java.time.Instant.now(), result));
 
-        List<String> warnings = new ArrayList<>();
-        if (level == EvidenceDiversityLevel.HOMOGENEOUS) {
-            int total = sameUnit + crossUnit;
-            warnings.add("cross-unit: " + crossUnit + "/" + total
-                         + " (threshold: " + minCrossUnit + ")");
-        }
-
-        return new CrossUnitEvidenceAssessment(sameUnit, crossUnit, unknown,
-                                               level, warnings);
+        return result;
     }
 }
