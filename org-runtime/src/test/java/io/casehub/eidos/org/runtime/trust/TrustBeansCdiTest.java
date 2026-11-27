@@ -5,7 +5,11 @@ import io.casehub.eidos.api.AgentMatch;
 import io.casehub.eidos.api.AgentQuery;
 import io.casehub.eidos.api.AgentRegistry;
 import io.casehub.eidos.api.CapabilityHealth;
+import io.casehub.eidos.api.AgentObservabilitySnapshot;
 import io.casehub.eidos.api.OrgAwareDispatch;
+import io.casehub.eidos.api.TrustObservabilityCollector;
+import io.casehub.eidos.api.TrustObservabilitySignal;
+import io.casehub.eidos.api.TrustObservabilitySnapshot;
 import io.casehub.ledger.api.spi.AttestationRelevanceContext;
 import io.casehub.ledger.api.spi.AttestationRelevanceFactor;
 import io.casehub.ledger.api.spi.LedgerAttestationEnricher;
@@ -81,15 +85,15 @@ class TrustBeansCdiTest {
     }
 
     @ApplicationScoped
-    static class StubTrustObservabilityCollector implements io.casehub.eidos.api.TrustObservabilityCollector {
+    static class StubTrustObservabilityCollector implements TrustObservabilityCollector {
         @Override
-        public void record(io.casehub.eidos.api.TrustObservabilitySignal signal)                          {}
+        public void record(TrustObservabilitySignal signal)                          {}
 
         @Override
-        public io.casehub.eidos.api.TrustObservabilitySnapshot snapshot(String tenancyId)                 {return io.casehub.eidos.api.TrustObservabilitySnapshot.EMPTY;}
+        public TrustObservabilitySnapshot snapshot(String tenancyId)                 {return TrustObservabilitySnapshot.EMPTY;}
 
         @Override
-        public io.casehub.eidos.api.AgentObservabilitySnapshot snapshot(String tenancyId, String agentId) {return io.casehub.eidos.api.AgentObservabilitySnapshot.EMPTY;}
+        public AgentObservabilitySnapshot snapshot(String tenancyId, String agentId) {return AgentObservabilitySnapshot.EMPTY;}
     }
 
 }

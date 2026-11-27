@@ -8,6 +8,7 @@ import io.casehub.eidos.api.EvidenceDiversityLevel;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,8 @@ public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssess
     public CrossUnitEvidenceAssessment assess(String tenancyId, String scoredAgentId,
                                               List<Map<String, Object>> snapshots) {
         if (snapshots == null || snapshots.isEmpty()) {
+            observabilityCollector.record(new TrustObservabilitySignal.DiversitySignal(
+                    tenancyId, scoredAgentId, Instant.now(), CrossUnitEvidenceAssessment.UNKNOWN));
             return CrossUnitEvidenceAssessment.UNKNOWN;
         }
 
@@ -74,7 +77,7 @@ public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssess
         }
 
         observabilityCollector.record(new TrustObservabilitySignal.DiversitySignal(
-                tenancyId, scoredAgentId, java.time.Instant.now(), result));
+                tenancyId, scoredAgentId, Instant.now(), result));
 
         return result;
     }

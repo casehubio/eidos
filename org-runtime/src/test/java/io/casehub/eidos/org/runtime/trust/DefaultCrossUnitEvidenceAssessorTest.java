@@ -1,6 +1,10 @@
 package io.casehub.eidos.org.runtime.trust;
 
+import io.casehub.eidos.api.AgentObservabilitySnapshot;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
+import io.casehub.eidos.api.TrustObservabilityCollector;
+import io.casehub.eidos.api.TrustObservabilitySignal;
+import io.casehub.eidos.api.TrustObservabilitySnapshot;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -12,10 +16,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DefaultCrossUnitEvidenceAssessorTest {
 
-    private static final io.casehub.eidos.api.TrustObservabilityCollector NOOP = new io.casehub.eidos.api.TrustObservabilityCollector() {
-        @Override public void record(io.casehub.eidos.api.TrustObservabilitySignal signal) {}
-        @Override public io.casehub.eidos.api.TrustObservabilitySnapshot snapshot(String t) { return io.casehub.eidos.api.TrustObservabilitySnapshot.EMPTY; }
-        @Override public io.casehub.eidos.api.AgentObservabilitySnapshot snapshot(String t, String a) { return io.casehub.eidos.api.AgentObservabilitySnapshot.EMPTY; }
+    private static final TrustObservabilityCollector NOOP = new TrustObservabilityCollector() {
+        @Override public void record(TrustObservabilitySignal signal) {}
+        @Override public TrustObservabilitySnapshot snapshot(String t) { return TrustObservabilitySnapshot.EMPTY; }
+        @Override public AgentObservabilitySnapshot snapshot(String t, String a) { return AgentObservabilitySnapshot.EMPTY; }
     };
 
     private final DefaultCrossUnitEvidenceAssessor assessor =
@@ -146,16 +150,16 @@ class DefaultCrossUnitEvidenceAssessorTest {
 
     @Test
     void assessRecordsDiversitySignal() {
-        var signals = new java.util.ArrayList<io.casehub.eidos.api.TrustObservabilitySignal>();
-        io.casehub.eidos.api.TrustObservabilityCollector collector = new io.casehub.eidos.api.TrustObservabilityCollector() {
+        var signals = new java.util.ArrayList<TrustObservabilitySignal>();
+        TrustObservabilityCollector collector = new TrustObservabilityCollector() {
             @Override
-            public void record(io.casehub.eidos.api.TrustObservabilitySignal signal)            {signals.add(signal);}
+            public void record(TrustObservabilitySignal signal)            {signals.add(signal);}
 
             @Override
-            public io.casehub.eidos.api.TrustObservabilitySnapshot snapshot(String t)           {return io.casehub.eidos.api.TrustObservabilitySnapshot.EMPTY;}
+            public TrustObservabilitySnapshot snapshot(String t)           {return TrustObservabilitySnapshot.EMPTY;}
 
             @Override
-            public io.casehub.eidos.api.AgentObservabilitySnapshot snapshot(String t, String a) {return io.casehub.eidos.api.AgentObservabilitySnapshot.EMPTY;}
+            public AgentObservabilitySnapshot snapshot(String t, String a) {return AgentObservabilitySnapshot.EMPTY;}
         };
         var a = new DefaultCrossUnitEvidenceAssessor(2, collector);
         var snapshots = List.of(
@@ -164,7 +168,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
                 Map.<String, Object>of("org-distance", 3));
         a.assess("tenant-1", "agent-1", snapshots);
         assertThat(signals).hasSize(1);
-        var signal = (io.casehub.eidos.api.TrustObservabilitySignal.DiversitySignal) signals.getFirst();
+        var signal = (TrustObservabilitySignal.DiversitySignal) signals.getFirst();
         assertThat(signal.tenancyId()).isEqualTo("tenant-1");
         assertThat(signal.scoredAgentId()).isEqualTo("agent-1");
         assertThat(signal.assessment().level()).isEqualTo(EvidenceDiversityLevel.DIVERSE);

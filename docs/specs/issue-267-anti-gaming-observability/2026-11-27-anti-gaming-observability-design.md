@@ -70,7 +70,7 @@ public interface TrustObservabilityCollector {
 
     TrustObservabilitySnapshot snapshot(String tenancyId);
 
-    TrustObservabilitySnapshot snapshot(String tenancyId, String agentId);
+    AgentObservabilitySnapshot snapshot(String tenancyId, String agentId);
 }
 ```
 
