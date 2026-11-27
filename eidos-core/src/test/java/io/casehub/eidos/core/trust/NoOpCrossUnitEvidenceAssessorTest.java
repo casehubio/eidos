@@ -13,13 +13,13 @@ class NoOpCrossUnitEvidenceAssessorTest {
 
     @Test
     void returns_unknown_for_null() {
-        var result = assessor.assess(null);
+        var result = assessor.assess("t1", "a1", null);
         assertThat(result).isEqualTo(CrossUnitEvidenceAssessment.UNKNOWN);
     }
 
     @Test
     void returns_unknown_for_populated_snapshots() {
-        var result = assessor.assess(List.of(Map.of("org-distance", 1)));
+        var result = assessor.assess("t1", "a1", List.of(Map.of("org-distance", 1)));
         assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.UNKNOWN);
     }
 }

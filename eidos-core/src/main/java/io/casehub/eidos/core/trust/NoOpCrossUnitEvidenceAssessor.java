@@ -9,7 +9,8 @@ import java.util.Map;
 public class NoOpCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssessor {
 
     @Override
-    public CrossUnitEvidenceAssessment assess(List<Map<String, Object>> snapshots) {
+    public CrossUnitEvidenceAssessment assess(String tenancyId, String scoredAgentId,
+                                              List<Map<String, Object>> snapshots) {
         return CrossUnitEvidenceAssessment.UNKNOWN;
     }
 }

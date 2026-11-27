@@ -27,7 +27,8 @@ public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssess
     }
 
     @Override
-    public CrossUnitEvidenceAssessment assess(List<Map<String, Object>> snapshots) {
+    public CrossUnitEvidenceAssessment assess(String tenancyId, String scoredAgentId,
+                                              List<Map<String, Object>> snapshots) {
         if (snapshots == null || snapshots.isEmpty()) {
             return CrossUnitEvidenceAssessment.UNKNOWN;
         }
@@ -47,21 +48,21 @@ public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssess
 
         if (sameUnit == 0 && crossUnit == 0) {
             return new CrossUnitEvidenceAssessment(0, 0, unknown,
-                    EvidenceDiversityLevel.UNKNOWN, List.of());
+                                                   EvidenceDiversityLevel.UNKNOWN, List.of());
         }
 
         EvidenceDiversityLevel level = crossUnit >= minCrossUnit
-                ? EvidenceDiversityLevel.DIVERSE
-                : EvidenceDiversityLevel.HOMOGENEOUS;
+                                       ? EvidenceDiversityLevel.DIVERSE
+                                       : EvidenceDiversityLevel.HOMOGENEOUS;
 
         List<String> warnings = new ArrayList<>();
         if (level == EvidenceDiversityLevel.HOMOGENEOUS) {
             int total = sameUnit + crossUnit;
             warnings.add("cross-unit: " + crossUnit + "/" + total
-                    + " (threshold: " + minCrossUnit + ")");
+                         + " (threshold: " + minCrossUnit + ")");
         }
 
         return new CrossUnitEvidenceAssessment(sameUnit, crossUnit, unknown,
-                level, warnings);
+                                               level, warnings);
     }
 }

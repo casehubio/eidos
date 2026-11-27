@@ -5,5 +5,6 @@ import java.util.Map;
 
 public interface CrossUnitEvidenceAssessor {
 
-    CrossUnitEvidenceAssessment assess(List<Map<String, Object>> snapshots);
+    CrossUnitEvidenceAssessment assess(String tenancyId, String scoredAgentId,
+                                       List<Map<String, Object>> snapshots);
 }
