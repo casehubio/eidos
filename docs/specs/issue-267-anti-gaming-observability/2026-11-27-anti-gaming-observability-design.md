@@ -25,8 +25,11 @@ Recorded by `IndependenceAwareRelevanceFactor` after `assessBatch()`.
 
 | Field | Type | Source |
 |-------|------|--------|
-| `tenancyId` | `String` | From attestation context |
-| `scoredAgentId` | `String` | The agent whose trust is being computed |
+| `tenancyId` | `String` | `AttestationRelevanceContext.tenancyId()` |
+| `scoredAgentId` | `String` | `AttestationRelevanceContext.scoredActorId()` |
+| `capabilityTag` | `String` | `AttestationRelevanceContext.capabilityTag()` — preserved for per-capability analysis |
+| `trustDimension` | `String` | `AttestationRelevanceContext.trustDimension()` |
+| `occurredAt` | `Instant` | `AttestationRelevanceContext.occurredAt()` |
 | `sameUnitCount` | `int` | Attestations from same org unit |
 | `crossUnitCount` | `int` | Attestations from different org units |
 | `sameUnitShare` | `double` | `sameUnitCount / (sameUnitCount + crossUnitCount)` |
@@ -39,12 +42,12 @@ Recorded by `DefaultCrossUnitEvidenceAssessor` after `assess()`.
 
 | Field | Type | Source |
 |-------|------|--------|
-| `tenancyId` | `String` | From caller context |
-| `scoredAgentId` | `String` | The agent whose evidence is being assessed |
-| `sameUnitCount` | `int` | From assessment result |
-| `crossUnitCount` | `int` | From assessment result |
-| `unknownCount` | `int` | Attestations with unknown org distance |
-| `level` | `EvidenceDiversityLevel` | DIVERSE, HOMOGENEOUS, or UNKNOWN |
+| `tenancyId` | `String` | From caller context (new SPI parameter) |
+| `scoredAgentId` | `String` | From caller context (new SPI parameter) |
+| `occurredAt` | `Instant` | `Instant.now()` at assessment time |
+| `assessment` | `CrossUnitEvidenceAssessment` | The assessment result — reuses the existing type (sameUnitCount, crossUnitCount, unknownCount, level, warnings) |
+
+`DiversitySignal` wraps the existing `CrossUnitEvidenceAssessment` rather than duplicating its fields.
 
 ### CredibilityFlagDistribution (ledger query — separate issue)
 
@@ -79,31 +82,43 @@ Sealed interface in `eidos-api`:
 public sealed interface TrustObservabilitySignal {
     String tenancyId();
     String scoredAgentId();
+    Instant occurredAt();
 
     record IndependenceSignal(String tenancyId, String scoredAgentId,
+            String capabilityTag, String trustDimension, Instant occurredAt,
             int sameUnitCount, int crossUnitCount, double sameUnitShare,
             boolean capActivated, double appliedWeight)
             implements TrustObservabilitySignal {}
 
     record DiversitySignal(String tenancyId, String scoredAgentId,
-            int sameUnitCount, int crossUnitCount, int unknownCount,
-            EvidenceDiversityLevel level)
+            Instant occurredAt, CrossUnitEvidenceAssessment assessment)
             implements TrustObservabilitySignal {}
 }
 ```
 
 ### TrustObservabilitySnapshot
 
-Aggregated metrics record:
+Two types enforce one-level nesting:
 
 ```java
+public record AgentObservabilitySnapshot(
+        long independenceComputationCount,
+        long independenceCapActivations,
+        double avgSameUnitShare,
+        long diversityComputationCount,
+        Map<EvidenceDiversityLevel, Long> diversityDistribution) {
+
+    public static final AgentObservabilitySnapshot EMPTY =
+            new AgentObservabilitySnapshot(0, 0, 0.0, 0, Map.of());
+}
+
 public record TrustObservabilitySnapshot(
         long independenceComputationCount,
         long independenceCapActivations,
         double avgSameUnitShare,
         long diversityComputationCount,
         Map<EvidenceDiversityLevel, Long> diversityDistribution,
-        Map<String, TrustObservabilitySnapshot> perAgent) {
+        Map<String, AgentObservabilitySnapshot> perAgent) {
 
     public static final TrustObservabilitySnapshot EMPTY =
             new TrustObservabilitySnapshot(0, 0, 0.0, 0, Map.of(), Map.of());
@@ -111,17 +126,21 @@ public record TrustObservabilitySnapshot(
 ```
 
 - Tenancy-level snapshots populate `perAgent` with per-agent breakdowns.
-- Agent-level snapshots have an empty `perAgent` map.
+- Agent-level queries return an `AgentObservabilitySnapshot` (no nested map).
 - `independenceCapActivations / independenceComputationCount` gives the cap activation rate.
-- `avgSameUnitShare` is the mean same-unit share across all independence computations.
+- `avgSameUnitShare` is the mean same-unit share across all independence computations. Under concurrent writes, this is an approximation — the `DoubleAdder` and `AtomicLong` reads are not atomic with respect to each other.
 - `diversityDistribution` values summed should equal `diversityComputationCount`.
+- Snapshot aggregation is at the agent level. Per-capability/dimension breakdown is deferred — the signal records carry `capabilityTag` and `trustDimension` for future use.
 
 ## CDI Ladder
 
-| Bean | Module | Annotation |
-|------|--------|------------|
-| `NoOpTrustObservabilityCollector` | `eidos-core` | `@DefaultBean` |
-| `InMemoryTrustObservabilityCollector` | `persistence-memory` | `@Alternative @Priority(1)` |
+| Artifact | What | Annotation |
+|----------|------|------------|
+| `NoOpTrustObservabilityCollector` | Plain POJO in `eidos-core` | None — zero-CDI module |
+| `EidosCoreProducer` | `@Produces @DefaultBean` method in `runtime` | Returns the NoOp POJO |
+| `InMemoryTrustObservabilityCollector` | `@Alternative @Priority(1)` in `persistence-memory` | CDI bean |
+
+This follows the established pattern: every existing NoOp (e.g., `NoOpCrossUnitEvidenceAssessor`, `NoOpBehavioralSignalStore`) is a plain POJO in `eidos-core`, wired via a producer method in `EidosCoreProducer`.
 
 No JPA implementation — observability data is ephemeral, meant for live dashboards. Consumers wanting persistence wire Micrometer or export from the snapshot.
 
@@ -137,15 +156,17 @@ Counter-based accumulators keyed by `(tenancyId, scoredAgentId)`:
 | `diversityCount` | `AtomicLong` | `DiversitySignal` |
 | `diversityCounts` | `Map<EvidenceDiversityLevel, AtomicLong>` | `DiversitySignal` |
 
-No windowing, no TTL. Counters grow monotonically — the standard Prometheus/Grafana pattern where dashboards compute rates from counter deltas. Memory is bounded by number of agents, not signal volume.
+No windowing, no TTL, no `clear()`. Counters grow monotonically — the standard Prometheus/Grafana pattern where dashboards compute rates from counter deltas. Resettable counters cause rate computation artifacts when Prometheus interprets the decrease as a process restart. Memory is bounded by number of agents, not signal volume.
 
-`clear(String tenancyId)` method resets all accumulators for a tenancy.
+### Concurrency note
+
+Computing `avgSameUnitShare` reads `sameUnitShareSum.sum()` and `independenceCount.get()` — two separate atomic variables. Under concurrent recording, the ratio is an approximation. For monotonic counters consumed by dashboard rate queries, this imprecision is acceptable and does not warrant synchronized snapshot reads.
 
 ### Separate counters per signal type
 
-`IndependenceSignal` and `DiversitySignal` run in different pipelines — the independence factor runs in `RelevanceComposer` (per attestation batch), while `CrossUnitEvidenceAssessor` runs independently (e.g., from trust score computer). They are not guaranteed to fire together.
+`IndependenceSignal` and `DiversitySignal` run in different pipelines — the independence factor runs in `RelevanceComposer` (per attestation batch), while `CrossUnitEvidenceAssessor` is called by the trust score computer or engine. They are not guaranteed to fire together.
 
-Each signal type maintains its own `computationCount`. The snapshot exposes both: `independenceComputationCount` for cap activation rate, `diversityComputationCount` for diversity distribution rate. No deduplication needed.
+Each signal type maintains its own computation count. No deduplication needed.
 
 ## Factor Instrumentation
 
@@ -155,21 +176,24 @@ Currently a pure function. Changes:
 - Inject `TrustObservabilityCollector` via constructor
 - After `assessBatch()` computes same-unit share and cap activation, record an `IndependenceSignal`
 - Recording happens regardless of whether the cap activated (need both sides for rates)
-
-The factor needs `scoredAgentId` to record the signal. This is not currently available in `AttestationRelevanceContext`. Two options:
-- Add `scoredAgentId()` to `AttestationRelevanceContext` (ledger-api change)
-- Extract from `LedgerEntry.actorId` via the context's `snapshot()` metadata
-
-The snapshot already contains enrichment metadata. Adding `scoredAgentId` as a standard field in the snapshot (populated by the enrichment pipeline) is the least invasive path — no ledger-api signature change.
+- `scoredActorId`, `tenancyId`, `capabilityTag`, `trustDimension`, and `occurredAt` are all available on `AttestationRelevanceContext` — read from the first element of the batch (all items share the same scored actor, tenancy, capability, and dimension)
 
 ### DefaultCrossUnitEvidenceAssessor
 
 Currently in `org-runtime`. Changes:
 - Inject `TrustObservabilityCollector` via constructor
-- `assess()` currently takes `List<Map<String, Object>> snapshots` — no tenancyId or agentId available
-- Need to add an overload: `assess(String tenancyId, String scoredAgentId, List<Map<String, Object>> snapshots)` or change the signature
+- Change `CrossUnitEvidenceAssessor` SPI signature to accept context:
 
-The clean path: add a context-aware overload that records into the collector, while keeping the existing signature for backward compatibility. The new overload delegates to the existing method and records the signal.
+```java
+public interface CrossUnitEvidenceAssessor {
+    CrossUnitEvidenceAssessment assess(String tenancyId, String scoredAgentId,
+            List<Map<String, Object>> snapshots);
+}
+```
+
+The SPI has zero callers within eidos (verified via `ide_find_references`). Callers are in engine/ledger — the migration is mechanical since they already have `tenancyId` and `scoredAgentId` when calling `assess()`. `NoOpCrossUnitEvidenceAssessor` ignores the new parameters. `DefaultCrossUnitEvidenceAssessor` uses them to record a `DiversitySignal` after computing the assessment.
+
+No backward-compatibility overload. Pre-release stage — change the design directly.
 
 ## Modules NOT Instrumented
 
@@ -194,14 +218,14 @@ This queries the attestation table for credibility flag distribution within a ti
 ### Unit tests
 
 - `TrustObservabilitySignal` compact constructor validation (non-null, range checks)
-- `TrustObservabilitySnapshot` empty/non-empty construction
-- `InMemoryTrustObservabilityCollector`: record + snapshot round-trip, per-agent breakdown, clear, concurrent recording
+- `AgentObservabilitySnapshot` and `TrustObservabilitySnapshot` empty/non-empty construction
+- `InMemoryTrustObservabilityCollector`: record + snapshot round-trip, per-agent breakdown, concurrent recording
 - `NoOpTrustObservabilityCollector`: record is silent, snapshot returns EMPTY
 
 ### Integration tests
 
 - `IndependenceAwareRelevanceFactor` records `IndependenceSignal` on cap activation and non-activation
-- `DefaultCrossUnitEvidenceAssessor` records `DiversitySignal` with correct level
+- `DefaultCrossUnitEvidenceAssessor` records `DiversitySignal` with correct level via updated SPI
 - End-to-end: factors record → collector accumulates → snapshot reflects correct rates
 
 ## Out of Scope
@@ -211,13 +235,17 @@ This queries the attestation table for credibility flag distribution within a ti
 - Grafana dashboard definition (ops concern)
 - Per-attestation forensic drill-down (future enhancement)
 - Windowed/TTL-based signal expiry (counters are monotonic; consumer computes rates)
+- Per-capability/dimension snapshot breakdown (signals carry the data; aggregation deferred)
 
 ## References
 
 - `IndependenceAwareRelevanceFactor.java` — transient same-unit share computation
 - `DefaultCrossUnitEvidenceAssessor.java` — diversity level classification
+- `CrossUnitEvidenceAssessment.java` — reused by DiversitySignal
 - `BehavioralSignalStore.java` — CDI ladder pattern precedent
+- `EidosCoreProducer.java` — `@Produces @DefaultBean` wiring for NoOp implementations
 - `CredibilityFlag.java` (ledger-api) — persisted credibility flags
 - `RelevanceComposer.java` (ledger) — factor orchestration pipeline
 - `AttestationRelevanceFactor.java` (ledger-api) — factor SPI
+- `AttestationRelevanceContext.java` (ledger-api) — provides scoredActorId, tenancyId, capabilityTag, trustDimension, occurredAt
 - casehubio/eidos#261 — anti-gaming closure epic
