@@ -23,6 +23,7 @@ import io.casehub.eidos.api.RoleTransitionAdvisor;
 import io.casehub.eidos.api.RuntimeCollaborationQuery;
 import io.casehub.eidos.api.TaskSemanticEnricher;
 import io.casehub.eidos.api.TemplateRegistry;
+import io.casehub.eidos.api.TrustObservabilityCollector;
 import io.casehub.eidos.api.VocabularyRegistry;
 import io.casehub.eidos.api.spi.AgentDescriptorRegistrar;
 import io.casehub.eidos.api.spi.DataDrivenVocabularyRegistrar;
@@ -42,16 +43,17 @@ import io.casehub.eidos.core.health.NoOpDispositionProfileListener;
 import io.casehub.eidos.core.health.NoOpDispositionSignalStore;
 import io.casehub.eidos.core.health.NoOpGoalEvolution;
 import io.casehub.eidos.core.health.NoOpGoalSignalStore;
+import io.casehub.eidos.core.health.NoOpLivedDispositionSource;
 import io.casehub.eidos.core.health.NoOpRoleHealth;
 import io.casehub.eidos.core.health.NoOpRoleHoldCycleStore;
 import io.casehub.eidos.core.health.NoOpRoleTransitionAdvisor;
-import io.casehub.eidos.core.health.NoOpLivedDispositionSource;
 import io.casehub.eidos.core.org.NoOpOrgAwareDispatch;
 import io.casehub.eidos.core.registrar.ClasspathYamlDescriptorRegistrar;
 import io.casehub.eidos.core.renderer.EidosRenderPipeline;
 import io.casehub.eidos.core.renderer.NoOpRenderedPromptCache;
 import io.casehub.eidos.core.template.ClasspathYamlTemplateRegistrar;
 import io.casehub.eidos.core.trust.NoOpCrossUnitEvidenceAssessor;
+import io.casehub.eidos.core.trust.NoOpTrustObservabilityCollector;
 import io.casehub.eidos.core.validator.BriefingCoherenceValidator;
 import io.casehub.eidos.core.vocabulary.ClasspathYamlVocabularyRegistrar;
 import io.quarkus.arc.DefaultBean;
@@ -194,6 +196,13 @@ public class EidosCoreProducer {
     CrossUnitEvidenceAssessor crossUnitEvidenceAssessor() {
         return new NoOpCrossUnitEvidenceAssessor();
     }
+
+    @Produces
+    @DefaultBean
+    TrustObservabilityCollector trustObservabilityCollector() {
+        return new NoOpTrustObservabilityCollector();
+    }
+
 
     @Produces
     @DefaultBean
