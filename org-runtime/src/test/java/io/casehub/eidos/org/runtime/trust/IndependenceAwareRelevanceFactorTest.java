@@ -1,5 +1,9 @@
 package io.casehub.eidos.org.runtime.trust;
 
+import io.casehub.eidos.api.AgentObservabilitySnapshot;
+import io.casehub.eidos.api.TrustObservabilityCollector;
+import io.casehub.eidos.api.TrustObservabilitySignal;
+import io.casehub.eidos.api.TrustObservabilitySnapshot;
 import io.casehub.ledger.api.spi.AttestationRelevanceContext;
 import io.casehub.ledger.api.spi.RelevanceAssessment;
 import io.casehub.platform.api.identity.ActorType;
@@ -20,8 +24,20 @@ class IndependenceAwareRelevanceFactorTest {
 
     private static final double DEFAULT_CAP = 0.6;
 
+
+    private static final TrustObservabilityCollector NOOP_COLLECTOR = new TrustObservabilityCollector() {
+        @Override
+        public void record(TrustObservabilitySignal signal)                          {}
+
+        @Override
+        public TrustObservabilitySnapshot snapshot(String tenancyId)                 {return TrustObservabilitySnapshot.EMPTY;}
+
+        @Override
+        public AgentObservabilitySnapshot snapshot(String tenancyId, String agentId) {return AgentObservabilitySnapshot.EMPTY;}
+    };
+
     private IndependenceAwareRelevanceFactor factor(double maxSameUnitShare) {
-        return new IndependenceAwareRelevanceFactor(maxSameUnitShare);
+        return new IndependenceAwareRelevanceFactor(maxSameUnitShare, NOOP_COLLECTOR);
     }
 
     private AttestationRelevanceContext ctx(UUID id, Map<String, Object> snapshot) {
@@ -279,4 +295,58 @@ class IndependenceAwareRelevanceFactorTest {
                 .mapToObj(i -> UUID.randomUUID())
                 .toList();
     }
+
+    @Test
+    void assessBatchRecordsSignalWhenCapActivated() {
+        var signals = new java.util.ArrayList<TrustObservabilitySignal>();
+        TrustObservabilityCollector c = new TrustObservabilityCollector() {
+            @Override
+            public void record(TrustObservabilitySignal signal)            {signals.add(signal);}
+
+            @Override
+            public TrustObservabilitySnapshot snapshot(String t)           {return TrustObservabilitySnapshot.EMPTY;}
+
+            @Override
+            public AgentObservabilitySnapshot snapshot(String t, String a) {return AgentObservabilitySnapshot.EMPTY;}
+        };
+        var f        = new IndependenceAwareRelevanceFactor(0.6, c);
+        var ids      = uuids(10);
+        var contexts = new java.util.ArrayList<AttestationRelevanceContext>();
+        for (int i = 0; i < 8; i++) {contexts.add(sameUnitCtx(ids.get(i)));}
+        for (int i = 8; i < 10; i++) {contexts.add(crossUnitCtx(ids.get(i), 2));}
+        f.assessBatch(contexts);
+        assertThat(signals).hasSize(1);
+        var signal = (TrustObservabilitySignal.IndependenceSignal) signals.getFirst();
+        assertThat(signal.tenancyId()).isEqualTo("tenant-1");
+        assertThat(signal.scoredAgentId()).isEqualTo("scored-1");
+        assertThat(signal.capActivated()).isTrue();
+        assertThat(signal.sameUnitShare()).isCloseTo(0.8, within(0.01));
+    }
+
+    @Test
+    void assessBatchRecordsSignalWhenCapNotActivated() {
+        var signals = new java.util.ArrayList<TrustObservabilitySignal>();
+        TrustObservabilityCollector c = new TrustObservabilityCollector() {
+            @Override
+            public void record(TrustObservabilitySignal signal)            {signals.add(signal);}
+
+            @Override
+            public TrustObservabilitySnapshot snapshot(String t)           {return TrustObservabilitySnapshot.EMPTY;}
+
+            @Override
+            public AgentObservabilitySnapshot snapshot(String t, String a) {return AgentObservabilitySnapshot.EMPTY;}
+        };
+        var f        = new IndependenceAwareRelevanceFactor(0.6, c);
+        var ids      = uuids(10);
+        var contexts = new java.util.ArrayList<AttestationRelevanceContext>();
+        for (int i = 0; i < 3; i++) {contexts.add(sameUnitCtx(ids.get(i)));}
+        for (int i = 3; i < 10; i++) {contexts.add(crossUnitCtx(ids.get(i), 2));}
+        f.assessBatch(contexts);
+        assertThat(signals).hasSize(1);
+        var signal = (TrustObservabilitySignal.IndependenceSignal) signals.getFirst();
+        assertThat(signal.capActivated()).isFalse();
+        assertThat(signal.sameUnitShare()).isCloseTo(0.3, within(0.01));
+    }
+
+
 }
