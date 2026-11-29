@@ -7,6 +7,7 @@ import io.casehub.eidos.api.AgentGraphStore;
 import io.casehub.eidos.api.AgentStateStore;
 import io.casehub.eidos.api.BehavioralSignalStore;
 import io.casehub.eidos.api.CrossUnitEvidenceAssessor;
+import io.casehub.eidos.api.DiversityAssessmentSource;
 import io.casehub.eidos.api.DetectedRoleSignalStore;
 import io.casehub.eidos.api.DispositionEvolution;
 import io.casehub.eidos.api.DispositionHealth;
@@ -53,6 +54,7 @@ import io.casehub.eidos.core.renderer.EidosRenderPipeline;
 import io.casehub.eidos.core.renderer.NoOpRenderedPromptCache;
 import io.casehub.eidos.core.template.ClasspathYamlTemplateRegistrar;
 import io.casehub.eidos.core.trust.NoOpCrossUnitEvidenceAssessor;
+import io.casehub.eidos.core.trust.NoOpDiversityAssessmentSource;
 import io.casehub.eidos.core.trust.NoOpTrustObservabilityCollector;
 import io.casehub.eidos.core.validator.BriefingCoherenceValidator;
 import io.casehub.eidos.core.vocabulary.ClasspathYamlVocabularyRegistrar;
@@ -201,6 +203,12 @@ public class EidosCoreProducer {
     @DefaultBean
     TrustObservabilityCollector trustObservabilityCollector() {
         return new NoOpTrustObservabilityCollector();
+    }
+
+    @Produces
+    @DefaultBean
+    DiversityAssessmentSource diversityAssessmentSource() {
+        return new NoOpDiversityAssessmentSource();
     }
 
 
