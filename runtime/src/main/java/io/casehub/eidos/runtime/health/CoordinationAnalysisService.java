@@ -30,14 +30,14 @@ public class CoordinationAnalysisService {
 
     private static final Logger log = Logger.getLogger(CoordinationAnalysisService.class);
 
-    @Inject LedgerEntryRepository ledger;
+    @Inject jakarta.enterprise.inject.Instance<LedgerEntryRepository> ledgerInstance;
     @Inject CoordinationResultStore resultStore;
     @Inject CoordinationConfig config;
     @Inject Event<CoordinationAnalysisCompleted> analysisEvent;
     @Inject Vertx vertx;
 
     void onStartup(@Observes StartupEvent event) {
-        if (!config.enabled()) return;
+        if (!config.enabled() || ledgerInstance.isUnsatisfied()) return;
         long intervalMs = config.analysisInterval().toMillis();
         long delayMs = 60_000;
         vertx.setPeriodic(delayMs, intervalMs, id -> analyse());
@@ -45,6 +45,7 @@ public class CoordinationAnalysisService {
 
     void analyse() {
         if (!config.enabled()) return;
+        if (ledgerInstance.isUnsatisfied()) return;
         var tenancyIds = config.tenancyIds();
         if (tenancyIds.isEmpty() || tenancyIds.get().isEmpty()) {
             log.warn("Coordination analysis enabled but no tenancy-ids configured");
@@ -62,6 +63,7 @@ public class CoordinationAnalysisService {
     void analyseForTenancy(String tenancyId) {
         Instant from = Instant.now().minus(config.analysisWindow());
         Instant to = Instant.now();
+        LedgerEntryRepository ledger = ledgerInstance.get();
 
         var ringConfig = config.ring();
         var temporalConfig = config.temporal();
