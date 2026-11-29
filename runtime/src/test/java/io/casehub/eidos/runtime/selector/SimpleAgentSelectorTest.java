@@ -11,13 +11,18 @@ import java.util.List;
 import java.util.OptionalDouble;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class SimpleAgentSelectorTest {
 
     private CapabilityHealth healthMock;
     private TrustScoreSource trustSourceMock;
     private Instance<TrustScoreSource> trustSourceInstance;
+    @SuppressWarnings("unchecked")
+    private final Instance<DiversityAssessmentSource> noDiversitySource = mock(Instance.class);
     private SimpleAgentSelector selector;
 
     @SuppressWarnings("unchecked")
@@ -28,7 +33,9 @@ class SimpleAgentSelectorTest {
         trustSourceInstance = mock(Instance.class);
         when(trustSourceInstance.isResolvable()).thenReturn(true);
         when(trustSourceInstance.get()).thenReturn(trustSourceMock);
-        selector = new SimpleAgentSelector(healthMock, trustSourceInstance, 0.0, 0.5);
+        when(noDiversitySource.isResolvable()).thenReturn(false);
+        selector = new SimpleAgentSelector(healthMock, trustSourceInstance,
+                noDiversitySource, 0.0, 0.5, 0.03, 4);
     }
 
     @Test
@@ -121,7 +128,8 @@ class SimpleAgentSelectorTest {
     void noTrustSourceFallsBackToHealthOnlyMode() {
         var noTrustInstance = (Instance<TrustScoreSource>) mock(Instance.class);
         when(noTrustInstance.isResolvable()).thenReturn(false);
-        var selectorNoTrust = new SimpleAgentSelector(healthMock, noTrustInstance, 0.0, 0.5);
+        var selectorNoTrust = new SimpleAgentSelector(healthMock, noTrustInstance,
+                noDiversitySource, 0.0, 0.5, 0.03, 4);
         var match = matchWith("agent-1", "cap-1", new MatchDegree.Exact());
         when(healthMock.probe(any(), any(), any()))
             .thenReturn(new CapabilityStatus.Ready());
@@ -132,7 +140,8 @@ class SimpleAgentSelectorTest {
 
     @Test
     void thresholdFiltersLowScoreCandidates() {
-        var thresholdSelector = new SimpleAgentSelector(healthMock, trustSourceInstance, 0.7, 0.5);
+        var thresholdSelector = new SimpleAgentSelector(healthMock, trustSourceInstance,
+                noDiversitySource, 0.7, 0.5, 0.03, 4);
         var match = matchWith("agent-1", "cap-1", new MatchDegree.Exact());
         when(healthMock.probe(any(), any(), any()))
             .thenReturn(new CapabilityStatus.Ready());
@@ -144,7 +153,8 @@ class SimpleAgentSelectorTest {
 
     @Test
     void neverReturnsEscalated() {
-        var thresholdSelector = new SimpleAgentSelector(healthMock, trustSourceInstance, 0.99, 0.5);
+        var thresholdSelector = new SimpleAgentSelector(healthMock, trustSourceInstance,
+                noDiversitySource, 0.99, 0.5, 0.03, 4);
         var m1 = matchWith("agent-1", "cap-1", new MatchDegree.Exact());
         when(healthMock.probe(any(), any(), any()))
             .thenReturn(new CapabilityStatus.Ready());
@@ -190,6 +200,140 @@ class SimpleAgentSelectorTest {
         var result = selector.select(List.of(m1, m2), SelectionContext.of("t1", "cap-1"));
         assertInstanceOf(AgentSelection.Selected.class, result);
         assertEquals("agent-2", ((AgentSelection.Selected) result).agent().agentId());
+    }
+
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void diversityBonusFlipsRanking() {
+        var diversitySource   = mock(DiversityAssessmentSource.class);
+        var diversityInstance = (Instance<DiversityAssessmentSource>) mock(Instance.class);
+        when(diversityInstance.isResolvable()).thenReturn(true);
+        when(diversityInstance.get()).thenReturn(diversitySource);
+
+        var selectorWithDiversity = new SimpleAgentSelector(
+                healthMock, trustSourceInstance, diversityInstance,
+                0.0, 0.5, 0.03, 4);
+
+        var m1 = matchWith("agent-1", "cap-1", new MatchDegree.Exact());
+        var m2 = matchWith("agent-2", "cap-1", new MatchDegree.Exact());
+        when(healthMock.probe(any(), any(), any()))
+                .thenReturn(new CapabilityStatus.Ready());
+        when(trustSourceMock.capabilityScore("agent-1", "cap-1"))
+                .thenReturn(OptionalDouble.of(0.72));
+        when(trustSourceMock.capabilityScore("agent-2", "cap-1"))
+                .thenReturn(OptionalDouble.of(0.70));
+
+        when(diversitySource.latestAssessment("t1", "agent-1"))
+                .thenReturn(CrossUnitEvidenceAssessment.UNKNOWN);
+        when(diversitySource.latestAssessment("t1", "agent-2"))
+                .thenReturn(new CrossUnitEvidenceAssessment(2, 3, 0, 4, 3.0, 4,
+                                                            EvidenceDiversityLevel.DIVERSE, List.of()));
+        when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
+
+        var result = selectorWithDiversity.select(List.of(m1, m2),
+                                                  SelectionContext.of("t1", "cap-1"));
+        var selected = (AgentSelection.Selected) result;
+        assertEquals("agent-2", selected.agent().agentId());
+        assertEquals(0.70, selected.trustScore());
+        assertTrue(selected.diversityBonus() > 0.0);
+    }
+
+    @Test
+    void noDiversitySourceGivesZeroBonus() {
+        var match = matchWith("agent-1", "cap-1", new MatchDegree.Exact());
+        when(healthMock.probe(any(), any(), any()))
+                .thenReturn(new CapabilityStatus.Ready());
+        when(trustSourceMock.capabilityScore("agent-1", "cap-1"))
+                .thenReturn(OptionalDouble.of(0.8));
+
+        var result   = selector.select(List.of(match), SelectionContext.of("t1", "cap-1"));
+        var selected = (AgentSelection.Selected) result;
+        assertEquals(0.0, selected.diversityBonus());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void unknownAssessmentGivesZeroBonus() {
+        var diversitySource   = mock(DiversityAssessmentSource.class);
+        var diversityInstance = (Instance<DiversityAssessmentSource>) mock(Instance.class);
+        when(diversityInstance.isResolvable()).thenReturn(true);
+        when(diversityInstance.get()).thenReturn(diversitySource);
+        when(diversitySource.latestAssessment(any(), any()))
+                .thenReturn(CrossUnitEvidenceAssessment.UNKNOWN);
+
+        var selectorWithDiversity = new SimpleAgentSelector(
+                healthMock, trustSourceInstance, diversityInstance,
+                0.0, 0.5, 0.03, 4);
+
+        var match = matchWith("agent-1", "cap-1", new MatchDegree.Exact());
+        when(healthMock.probe(any(), any(), any()))
+                .thenReturn(new CapabilityStatus.Ready());
+        when(trustSourceMock.capabilityScore("agent-1", "cap-1"))
+                .thenReturn(OptionalDouble.of(0.8));
+
+        var result = selectorWithDiversity.select(List.of(match),
+                                                  SelectionContext.of("t1", "cap-1"));
+        var selected = (AgentSelection.Selected) result;
+        assertEquals(0.0, selected.diversityBonus());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void graduatedBonusScalesWithUnitsAndDistance() {
+        var diversitySource   = mock(DiversityAssessmentSource.class);
+        var diversityInstance = (Instance<DiversityAssessmentSource>) mock(Instance.class);
+        when(diversityInstance.isResolvable()).thenReturn(true);
+        when(diversityInstance.get()).thenReturn(diversitySource);
+        when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
+
+        when(diversitySource.latestAssessment("t1", "agent-1"))
+                .thenReturn(new CrossUnitEvidenceAssessment(1, 1, 0, 2, 2.0, 2,
+                                                            EvidenceDiversityLevel.DIVERSE, List.of()));
+
+        var selectorWithDiversity = new SimpleAgentSelector(
+                healthMock, trustSourceInstance, diversityInstance,
+                0.0, 0.5, 0.03, 4);
+
+        var match = matchWith("agent-1", "cap-1", new MatchDegree.Exact());
+        when(healthMock.probe(any(), any(), any()))
+                .thenReturn(new CapabilityStatus.Ready());
+        when(trustSourceMock.capabilityScore("agent-1", "cap-1"))
+                .thenReturn(OptionalDouble.of(0.7));
+
+        var result = selectorWithDiversity.select(List.of(match),
+                                                  SelectionContext.of("t1", "cap-1"));
+        var    selected      = (AgentSelection.Selected) result;
+        double expectedBonus = 0.03 * (2.0 / 4) * (2.0 / 4);
+        assertEquals(expectedBonus, selected.diversityBonus(), 0.0001);
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void reasonIncludesBonusWhenApplied() {
+        var diversitySource   = mock(DiversityAssessmentSource.class);
+        var diversityInstance = (Instance<DiversityAssessmentSource>) mock(Instance.class);
+        when(diversityInstance.isResolvable()).thenReturn(true);
+        when(diversityInstance.get()).thenReturn(diversitySource);
+        when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
+        when(diversitySource.latestAssessment("t1", "agent-1"))
+                .thenReturn(new CrossUnitEvidenceAssessment(1, 4, 0, 4, 3.0, 4,
+                                                            EvidenceDiversityLevel.DIVERSE, List.of()));
+
+        var selectorWithDiversity = new SimpleAgentSelector(
+                healthMock, trustSourceInstance, diversityInstance,
+                0.0, 0.5, 0.03, 4);
+
+        var match = matchWith("agent-1", "cap-1", new MatchDegree.Exact());
+        when(healthMock.probe(any(), any(), any()))
+                .thenReturn(new CapabilityStatus.Ready());
+        when(trustSourceMock.capabilityScore("agent-1", "cap-1"))
+                .thenReturn(OptionalDouble.of(0.7));
+
+        var result = selectorWithDiversity.select(List.of(match),
+                                                  SelectionContext.of("t1", "cap-1"));
+        var selected = (AgentSelection.Selected) result;
+        assertTrue(selected.reason().contains("diversity bonus"));
     }
 
     private AgentMatch matchWith(String agentId, String capName, MatchDegree degree) {

@@ -5,6 +5,7 @@ import io.casehub.eidos.api.CapabilityHealth.CapabilityStatus;
 import io.casehub.eidos.api.CapabilityHealth.ProbeContext;
 import io.casehub.ledger.api.spi.TrustScoreSource;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -19,6 +20,8 @@ public class SimpleAgentSelector implements AgentSelector {
 
     private final CapabilityHealth capabilityHealth;
     private final Instance<TrustScoreSource> trustSourceInstance;
+    private final Instance<DiversityAssessmentSource> diversitySourceInstance;
+    private final Event<DiversityBonusAppliedEvent> diversityBonusEvent;
 
     @ConfigProperty(name = "casehub.eidos.selector.trust-threshold", defaultValue = "0.0")
     double trustThreshold;
@@ -26,21 +29,38 @@ public class SimpleAgentSelector implements AgentSelector {
     @ConfigProperty(name = "casehub.eidos.selector.bootstrap-default-score", defaultValue = "0.5")
     double bootstrapDefaultScore;
 
+    @ConfigProperty(name = "casehub.eidos.selector.diversity.base-delta", defaultValue = "0.03")
+    double baseDelta;
+
+    @ConfigProperty(name = "casehub.eidos.selector.diversity.target-units", defaultValue = "4")
+    int targetUnits;
+
     @Inject
     public SimpleAgentSelector(CapabilityHealth capabilityHealth,
-                               Instance<TrustScoreSource> trustSourceInstance) {
+                               Instance<TrustScoreSource> trustSourceInstance,
+                               Instance<DiversityAssessmentSource> diversitySourceInstance,
+                               Event<DiversityBonusAppliedEvent> diversityBonusEvent) {
         this.capabilityHealth = capabilityHealth;
         this.trustSourceInstance = trustSourceInstance;
+        this.diversitySourceInstance = diversitySourceInstance;
+        this.diversityBonusEvent = diversityBonusEvent;
     }
 
     SimpleAgentSelector(CapabilityHealth capabilityHealth,
                         Instance<TrustScoreSource> trustSourceInstance,
+                        Instance<DiversityAssessmentSource> diversitySourceInstance,
                         double trustThreshold,
-                        double bootstrapDefaultScore) {
+                        double bootstrapDefaultScore,
+                        double baseDelta,
+                        int targetUnits) {
         this.capabilityHealth = capabilityHealth;
         this.trustSourceInstance = trustSourceInstance;
+        this.diversitySourceInstance = diversitySourceInstance;
+        this.diversityBonusEvent = null;
         this.trustThreshold = trustThreshold;
         this.bootstrapDefaultScore = bootstrapDefaultScore;
+        this.baseDelta = baseDelta;
+        this.targetUnits = targetUnits;
     }
 
     @Override
@@ -63,19 +83,32 @@ public class SimpleAgentSelector implements AgentSelector {
         }
 
         scored.sort(Comparator
-            .comparingDouble(ScoredMatch::score).reversed()
+            .comparingDouble(ScoredMatch::rankingScore).reversed()
             .thenComparing(sm -> sm.match().resolvedCapability() != null
                 ? sm.match().resolvedCapability().degree()
                 : new MatchDegree.None())
             .thenComparing(sm -> sm.match().descriptor().agentId()));
 
         var best = scored.getFirst();
+        String reason = best.diversityBonus() > 0.0
+            ? "highest trust score + diversity bonus +%.4f (simple selector)".formatted(best.diversityBonus())
+            : "highest trust score (simple selector)";
+
+        if (best.diversityBonus() > 0.0 && diversityBonusEvent != null
+                && diversitySourceInstance.isResolvable()) {
+            var assessment = diversitySourceInstance.get()
+                    .latestAssessment(context.tenancyId(), best.match().descriptor().agentId());
+            diversityBonusEvent.fire(new DiversityBonusAppliedEvent(
+                    context.tenancyId(), best.match().descriptor().agentId(),
+                    best.score(), best.diversityBonus(), assessment));
+        }
+
         return new AgentSelection.Selected(
             best.match().descriptor(),
             best.match().resolvedCapability(),
             best.score(),
-            0.0,
-            "highest trust score (simple selector)");
+            best.diversityBonus(),
+            reason);
     }
 
     private List<AgentMatch> filterHealthy(List<AgentMatch> candidates,
@@ -109,7 +142,9 @@ public class SimpleAgentSelector implements AgentSelector {
             double score = resolveTrustScore(
                 match.descriptor().agentId(), context.capabilityName());
             if (score >= trustThreshold) {
-                result.add(new ScoredMatch(match, score));
+                double bonus = computeDiversityBonus(
+                    context.tenancyId(), match.descriptor().agentId());
+                result.add(new ScoredMatch(match, score, bonus));
             }
         }
         return result;
@@ -130,5 +165,28 @@ public class SimpleAgentSelector implements AgentSelector {
         return globalScore.orElse(bootstrapDefaultScore);
     }
 
-    private record ScoredMatch(AgentMatch match, double score) {}
+    private double computeDiversityBonus(String tenancyId, String agentId) {
+        if (!diversitySourceInstance.isResolvable()) {
+            return 0.0;
+        }
+        var source = diversitySourceInstance.get();
+        var assessment = source.latestAssessment(tenancyId, agentId);
+        if (assessment.level() == EvidenceDiversityLevel.UNKNOWN
+                || assessment.distinctUnitCount() == 0) {
+            return 0.0;
+        }
+
+        int maxDistance = source.maxObservedDistance(tenancyId);
+        if (maxDistance <= 0) {
+            return 0.0;
+        }
+
+        double breadth = Math.min((double) assessment.distinctUnitCount() / targetUnits, 1.0);
+        double distanceQuality = Math.min(assessment.meanOrgDistance() / maxDistance, 1.0);
+        return baseDelta * breadth * distanceQuality;
+    }
+
+    private record ScoredMatch(AgentMatch match, double score, double diversityBonus) {
+        double rankingScore() { return score + diversityBonus; }
+    }
 }
