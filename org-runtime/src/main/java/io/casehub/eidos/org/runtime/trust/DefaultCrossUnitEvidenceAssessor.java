@@ -1,17 +1,19 @@
 package io.casehub.eidos.org.runtime.trust;
 
 import io.casehub.eidos.api.CrossUnitEvidenceAssessment;
-import io.casehub.eidos.api.TrustObservabilityCollector;
-import io.casehub.eidos.api.TrustObservabilitySignal;
 import io.casehub.eidos.api.CrossUnitEvidenceAssessor;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
+import io.casehub.eidos.api.TrustObservabilityCollector;
+import io.casehub.eidos.api.TrustObservabilitySignal;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @ApplicationScoped
 public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssessor {
@@ -42,7 +44,11 @@ public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssess
             return CrossUnitEvidenceAssessment.UNKNOWN;
         }
 
-        int sameUnit = 0, crossUnit = 0, unknown = 0;
+        int         sameUnit      = 0, crossUnit = 0, unknown = 0;
+        Set<String> distinctUnits = new HashSet<>();
+        double      distanceSum   = 0.0;
+        int         distanceCount = 0;
+        int         maxDistance   = 0;
 
         for (Map<String, Object> snapshot : snapshots) {
             int distance = OrgDistanceUtil.extractDistance(snapshot);
@@ -53,13 +59,24 @@ public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssess
             } else {
                 unknown++;
             }
+
+            if (distance > 0) {
+                distanceSum += distance;
+                distanceCount++;
+                maxDistance = Math.max(maxDistance, distance);
+            }
+
+            List<String> unitIds = OrgDistanceUtil.extractUnitIds(snapshot);
+            distinctUnits.addAll(unitIds);
         }
+
+        double meanOrgDistance = distanceCount > 0 ? distanceSum / distanceCount : 0.0;
 
         CrossUnitEvidenceAssessment result;
 
         if (sameUnit == 0 && crossUnit == 0) {
             result = new CrossUnitEvidenceAssessment(0, 0, unknown,
-                                                     0, 0.0, 0,
+                                                     distinctUnits.size(), meanOrgDistance, maxDistance,
                                                      EvidenceDiversityLevel.UNKNOWN, List.of());
         } else {
             EvidenceDiversityLevel level = crossUnit >= minCrossUnit
@@ -74,7 +91,7 @@ public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssess
             }
 
             result = new CrossUnitEvidenceAssessment(sameUnit, crossUnit, unknown,
-                                                     0, 0.0, 0,
+                                                     distinctUnits.size(), meanOrgDistance, maxDistance,
                                                      level, warnings);
         }
 

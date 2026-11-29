@@ -173,4 +173,53 @@ class DefaultCrossUnitEvidenceAssessorTest {
         assertThat(signal.scoredAgentId()).isEqualTo("agent-1");
         assertThat(signal.assessment().level()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
     }
+
+    @Test
+    void enriched_snapshots_compute_distinct_units() {
+        var snapshots = List.of(
+                Map.<String, Object>of("org-distance", 1,
+                                       "attestor-unit-ids", List.of("eng")),
+                Map.<String, Object>of("org-distance", 1,
+                                       "attestor-unit-ids", List.of("eng")),
+                Map.<String, Object>of("org-distance", 2,
+                                       "attestor-unit-ids", List.of("sales")),
+                Map.<String, Object>of("org-distance", 3,
+                                       "attestor-unit-ids", List.of("ops")));
+        var result = assessor.assess("t1", "a1", snapshots);
+        assertThat(result.distinctUnitCount()).isEqualTo(3);
+        assertThat(result.meanOrgDistance()).isCloseTo(1.75, org.assertj.core.data.Offset.offset(0.01));
+        assertThat(result.maxOrgDistance()).isEqualTo(3);
+    }
+
+    @Test
+    void unenriched_snapshots_give_zero_distinct_units() {
+        var snapshots = List.of(
+                Map.<String, Object>of("org-distance", 1),
+                Map.<String, Object>of("org-distance", 2));
+        var result = assessor.assess("t1", "a1", snapshots);
+        assertThat(result.distinctUnitCount()).isEqualTo(0);
+        assertThat(result.meanOrgDistance()).isCloseTo(1.5, org.assertj.core.data.Offset.offset(0.01));
+        assertThat(result.maxOrgDistance()).isEqualTo(2);
+    }
+
+    @Test
+    void mixed_enriched_and_unenriched_counts_only_enriched_units() {
+        var snapshots = List.of(
+                Map.<String, Object>of("org-distance", 1,
+                                       "attestor-unit-ids", List.of("eng")),
+                Map.<String, Object>of("org-distance", 2));
+        var result = assessor.assess("t1", "a1", snapshots);
+        assertThat(result.distinctUnitCount()).isEqualTo(1);
+    }
+
+    @Test
+    void multi_unit_attestor_all_units_counted() {
+        var snapshots = List.of(
+                Map.<String, Object>of("org-distance", 1,
+                                       "attestor-unit-ids", List.of("eng", "sales")),
+                Map.<String, Object>of("org-distance", 2,
+                                       "attestor-unit-ids", List.of("sales", "ops")));
+        var result = assessor.assess("t1", "a1", snapshots);
+        assertThat(result.distinctUnitCount()).isEqualTo(3);
+    }
 }

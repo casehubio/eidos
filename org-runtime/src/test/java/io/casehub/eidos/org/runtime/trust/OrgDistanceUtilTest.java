@@ -40,4 +40,42 @@ class OrgDistanceUtilTest {
     void snapshot_key_matches_existing_enricher() {
         assertThat(OrgDistanceUtil.SNAPSHOT_KEY).isEqualTo("org-distance");
     }
+
+    @Test
+    void extractUnitIds_null_snapshot_returns_empty() {
+        assertThat(OrgDistanceUtil.extractUnitIds(null)).isEmpty();
+    }
+
+    @Test
+    void extractUnitIds_missing_key_returns_empty() {
+        assertThat(OrgDistanceUtil.extractUnitIds(Map.of("other", "value"))).isEmpty();
+    }
+
+    @Test
+    void extractUnitIds_non_list_returns_empty() {
+        assertThat(OrgDistanceUtil.extractUnitIds(
+                Map.of(OrgDistanceUtil.ATTESTOR_UNIT_IDS_KEY, "not-a-list"))).isEmpty();
+    }
+
+    @Test
+    void extractUnitIds_valid_list() {
+        var snapshot = Map.<String, Object>of(
+                OrgDistanceUtil.ATTESTOR_UNIT_IDS_KEY, java.util.List.of("unit-a", "unit-b"));
+        assertThat(OrgDistanceUtil.extractUnitIds(snapshot))
+                .containsExactly("unit-a", "unit-b");
+    }
+
+    @Test
+    void extractUnitIds_filters_non_string_elements() {
+        java.util.List<Object> mixed = java.util.List.of("unit-a", 42, "unit-b");
+        var snapshot = Map.<String, Object>of(
+                OrgDistanceUtil.ATTESTOR_UNIT_IDS_KEY, mixed);
+        assertThat(OrgDistanceUtil.extractUnitIds(snapshot))
+                .containsExactly("unit-a", "unit-b");
+    }
+
+    @Test
+    void attestor_unit_ids_key_constant() {
+        assertThat(OrgDistanceUtil.ATTESTOR_UNIT_IDS_KEY).isEqualTo("attestor-unit-ids");
+    }
 }
