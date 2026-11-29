@@ -4,14 +4,18 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.casehub.eidos.api.OrgAwareDispatch;
+import io.casehub.eidos.org.api.OrgRegistry;
+import io.casehub.eidos.org.api.OrganizationalUnit;
 import io.casehub.ledger.api.model.LedgerAttestation;
 import io.casehub.ledger.api.model.LedgerEntry;
 import io.casehub.ledger.api.spi.LedgerAttestationEnricher;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @ApplicationScoped
@@ -22,10 +26,13 @@ public class OrgDistanceAttestationEnricher implements LedgerAttestationEnricher
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
     private final OrgAwareDispatch orgAwareDispatch;
+    private final Instance<OrgRegistry> orgRegistryInstance;
 
     @Inject
-    public OrgDistanceAttestationEnricher(OrgAwareDispatch orgAwareDispatch) {
+    public OrgDistanceAttestationEnricher(OrgAwareDispatch orgAwareDispatch,
+                                           Instance<OrgRegistry> orgRegistryInstance) {
         this.orgAwareDispatch = orgAwareDispatch;
+        this.orgRegistryInstance = orgRegistryInstance;
     }
 
     @Override
@@ -42,6 +49,17 @@ public class OrgDistanceAttestationEnricher implements LedgerAttestationEnricher
                     ? MAPPER.readValue(attestation.relevanceSnapshot, MAP_TYPE)
                     : new LinkedHashMap<>();
             snapshot.put(OrgDistanceUtil.SNAPSHOT_KEY, distance);
+
+            if (orgRegistryInstance.isResolvable()) {
+                List<String> unitIds = orgRegistryInstance.get()
+                        .unitsFor(attestation.attestorId, entry.tenancyId).stream()
+                        .map(OrganizationalUnit::unitId)
+                        .toList();
+                if (!unitIds.isEmpty()) {
+                    snapshot.put(OrgDistanceUtil.ATTESTOR_UNIT_IDS_KEY, unitIds);
+                }
+            }
+
             attestation.relevanceSnapshot = MAPPER.writeValueAsString(snapshot);
         } catch (JsonProcessingException e) {
             LOG.warnf("Failed to write org-distance to relevance snapshot: %s", e.getMessage());
