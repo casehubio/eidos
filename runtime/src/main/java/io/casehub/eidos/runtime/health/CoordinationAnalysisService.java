@@ -1,0 +1,124 @@
+package io.casehub.eidos.runtime.health;
+
+import io.casehub.eidos.api.CoordinationAnalysisCompleted;
+import io.casehub.eidos.api.CoordinationAnalysisResult;
+import io.casehub.eidos.api.CoordinationFinding;
+import io.casehub.eidos.api.CoordinationResultStore;
+import io.casehub.eidos.core.trust.InsularGroupDetector;
+import io.casehub.eidos.core.trust.RingDetector;
+import io.casehub.eidos.core.trust.TemporalClusterDetector;
+import io.casehub.ledger.api.model.LedgerAttestation;
+import io.casehub.ledger.api.spi.LedgerEntryRepository;
+import io.quarkus.runtime.StartupEvent;
+import io.vertx.mutiny.core.Vertx;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.enterprise.event.Observes;
+import jakarta.inject.Inject;
+import org.jboss.logging.Logger;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@ApplicationScoped
+public class CoordinationAnalysisService {
+
+    private static final Logger log = Logger.getLogger(CoordinationAnalysisService.class);
+
+    @Inject LedgerEntryRepository ledger;
+    @Inject CoordinationResultStore resultStore;
+    @Inject CoordinationConfig config;
+    @Inject Event<CoordinationAnalysisCompleted> analysisEvent;
+    @Inject Vertx vertx;
+
+    void onStartup(@Observes StartupEvent event) {
+        if (!config.enabled()) return;
+        long intervalMs = config.analysisInterval().toMillis();
+        long delayMs = 60_000;
+        vertx.setPeriodic(delayMs, intervalMs, id -> analyse());
+    }
+
+    void analyse() {
+        if (!config.enabled()) return;
+        var tenancyIds = config.tenancyIds();
+        if (tenancyIds.isEmpty() || tenancyIds.get().isEmpty()) {
+            log.warn("Coordination analysis enabled but no tenancy-ids configured");
+            return;
+        }
+        for (String tenancyId : tenancyIds.get()) {
+            try {
+                analyseForTenancy(tenancyId);
+            } catch (Exception e) {
+                log.warnf(e, "Coordination analysis failed for tenancy %s", tenancyId);
+            }
+        }
+    }
+
+    void analyseForTenancy(String tenancyId) {
+        Instant from = Instant.now().minus(config.analysisWindow());
+        Instant to = Instant.now();
+
+        var ringConfig = config.ring();
+        var temporalConfig = config.temporal();
+        var insularConfig = config.insularGroup();
+
+        RingDetector ringDetector = new RingDetector(
+                ringConfig.minRingLength(), ringConfig.maxDepth(), ringConfig.minEndorsements());
+        TemporalClusterDetector temporalDetector = new TemporalClusterDetector(
+                temporalConfig.clusterWindow(), temporalConfig.minClusterSize());
+        InsularGroupDetector insularGroupDetector = new InsularGroupDetector(
+                insularConfig.minGroupSize(), insularConfig.minCoAttestations(),
+                insularConfig.insularityThreshold());
+
+        Map<String, Map<String, Long>> endorsementGraph =
+                ledger.findEndorsementPairCountsByTimeRange(from, to, tenancyId);
+        List<CoordinationFinding> ringFindings = ringDetector.detect(endorsementGraph);
+
+        List<LedgerAttestation> attestations =
+                ledger.findAttestationsByTimeRange(from, to, tenancyId);
+        List<CoordinationFinding> temporalFindings = temporalDetector.detect(attestations);
+
+        Map<String, Long> totalsByAttestor = computeTotals(endorsementGraph);
+        List<CoordinationFinding> insularFindings =
+                insularGroupDetector.detect(endorsementGraph, totalsByAttestor);
+
+        List<CoordinationFinding> allFindings = new ArrayList<>();
+        allFindings.addAll(ringFindings);
+        allFindings.addAll(temporalFindings);
+        allFindings.addAll(insularFindings);
+
+        Set<String> flaggedIds = allFindings.stream()
+                .flatMap(f -> f.participantIds().stream())
+                .collect(Collectors.toSet());
+
+        resultStore.store(tenancyId, new CoordinationAnalysisResult(
+                Instant.now(), tenancyId, flaggedIds, allFindings));
+
+        int dataPoints = endorsementGraph.values().stream()
+                .mapToInt(Map::size).sum() + attestations.size();
+
+        analysisEvent.fire(new CoordinationAnalysisCompleted(
+                tenancyId, Instant.now(), dataPoints,
+                ringFindings.size(), temporalFindings.size(),
+                insularFindings.size(), flaggedIds.size()));
+
+        log.infof("Coordination analysis for %s: %d rings, %d temporal clusters, " +
+                  "%d insular groups, %d flagged attestors",
+                tenancyId, ringFindings.size(), temporalFindings.size(),
+                insularFindings.size(), flaggedIds.size());
+    }
+
+    static Map<String, Long> computeTotals(Map<String, Map<String, Long>> graph) {
+        Map<String, Long> totals = new LinkedHashMap<>();
+        for (var entry : graph.entrySet()) {
+            long total = entry.getValue().values().stream().mapToLong(Long::longValue).sum();
+            totals.put(entry.getKey(), total);
+        }
+        return totals;
+    }
+}
