@@ -90,9 +90,16 @@ public class SimpleAgentSelector implements AgentSelector {
             .thenComparing(sm -> sm.match().descriptor().agentId()));
 
         var best = scored.getFirst();
-        String reason = best.diversityBonus() > 0.0
-            ? "highest trust score + diversity bonus +%.4f (simple selector)".formatted(best.diversityBonus())
-            : "highest trust score (simple selector)";
+        String reason;
+        if (best.diversityBonus() > 0.0 && diversitySourceInstance.isResolvable()) {
+            var bestAssessment = diversitySourceInstance.get()
+                    .latestAssessment(context.tenancyId(), best.match().descriptor().agentId());
+            reason = "highest trust score + diversity bonus +%.4f (%d units, mean distance %.1f) (simple selector)"
+                    .formatted(best.diversityBonus(), bestAssessment.distinctUnitCount(),
+                            bestAssessment.meanOrgDistance());
+        } else {
+            reason = "highest trust score (simple selector)";
+        }
 
         if (best.diversityBonus() > 0.0 && diversityBonusEvent != null
                 && diversitySourceInstance.isResolvable()) {
@@ -166,7 +173,7 @@ public class SimpleAgentSelector implements AgentSelector {
     }
 
     private double computeDiversityBonus(String tenancyId, String agentId) {
-        if (!diversitySourceInstance.isResolvable()) {
+        if (!diversitySourceInstance.isResolvable() || baseDelta <= 0.0 || targetUnits <= 0) {
             return 0.0;
         }
         var source = diversitySourceInstance.get();

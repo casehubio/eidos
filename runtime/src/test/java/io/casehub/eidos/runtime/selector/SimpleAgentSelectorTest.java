@@ -334,6 +334,8 @@ class SimpleAgentSelectorTest {
                                                   SelectionContext.of("t1", "cap-1"));
         var selected = (AgentSelection.Selected) result;
         assertTrue(selected.reason().contains("diversity bonus"));
+    assertTrue(selected.reason().contains("4 units"));
+    assertTrue(selected.reason().contains("mean distance"));
     }
 
     private AgentMatch matchWith(String agentId, String capName, MatchDegree degree) {
