@@ -57,43 +57,39 @@ public class TemporalClusterDetector {
     }
 
     private List<CoordinationFinding> findClusters(UUID entryId,
-                                                    List<LedgerAttestation> sorted) {
+                                                   List<LedgerAttestation> sorted) {
         List<CoordinationFinding> results = new ArrayList<>();
-        if (sorted.size() < minClusterSize) return results;
+        if (sorted.size() < minClusterSize) {return results;}
 
-        int windowStart = 0;
-        int bestStart = -1;
-        int bestEnd = -1;
-
-        for (int windowEnd = 0; windowEnd < sorted.size(); windowEnd++) {
-            while (Duration.between(
-                    sorted.get(windowStart).occurredAt,
-                    sorted.get(windowEnd).occurredAt).compareTo(clusterWindow) > 0) {
-                windowStart++;
+        int i = 0;
+        while (i < sorted.size()) {
+            int windowStart = i;
+            int windowEnd   = i;
+            while (windowEnd + 1 < sorted.size()
+                   && Duration.between(sorted.get(windowStart).occurredAt,
+                                       sorted.get(windowEnd + 1).occurredAt)
+                              .compareTo(clusterWindow) <= 0) {
+                windowEnd++;
             }
             int windowSize = windowEnd - windowStart + 1;
             if (windowSize >= minClusterSize) {
-                if (bestStart == -1 || windowSize > (bestEnd - bestStart + 1)) {
-                    bestStart = windowStart;
-                    bestEnd = windowEnd;
+                Set<String> participants = new LinkedHashSet<>();
+                for (int j = windowStart; j <= windowEnd; j++) {
+                    participants.add(sorted.get(j).attestorId);
                 }
-            }
-        }
-
-        if (bestStart >= 0) {
-            Set<String> participants = new LinkedHashSet<>();
-            for (int i = bestStart; i <= bestEnd; i++) {
-                participants.add(sorted.get(i).attestorId);
-            }
-            if (participants.size() >= minClusterSize) {
-                Duration span = Duration.between(
-                        sorted.get(bestStart).occurredAt,
-                        sorted.get(bestEnd).occurredAt);
-                results.add(new CoordinationFinding(
-                        CoordinationPattern.TEMPORAL_CLUSTER,
-                        participants,
-                        new CoordinationEvidence.TemporalClusterEvidence(
-                                entryId, participants.size(), span)));
+                if (participants.size() >= minClusterSize) {
+                    Duration span = Duration.between(
+                            sorted.get(windowStart).occurredAt,
+                            sorted.get(windowEnd).occurredAt);
+                    results.add(new CoordinationFinding(
+                            CoordinationPattern.TEMPORAL_CLUSTER,
+                            participants,
+                            new CoordinationEvidence.TemporalClusterEvidence(
+                                    entryId, participants.size(), span)));
+                }
+                i = windowEnd + 1;
+            } else {
+                i++;
             }
         }
         return results;

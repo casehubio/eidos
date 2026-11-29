@@ -33,6 +33,12 @@
       <artifactId>quarkus-arc-deployment</artifactId>
     </dependency>
 
+    <!-- Scheduler -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-scheduler-deployment</artifactId>
+    </dependency>
+
     <!-- Hibernate ORM -->
     <dependency>
       <groupId>io.quarkus</groupId>

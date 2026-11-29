@@ -9,16 +9,9 @@ public record CoordinationAnalysisResult(
         String tenancyId,
         Set<String> flaggedAttestorIds,
         List<CoordinationFinding> findings) {
-
-    public CoordinationAnalysisResult {
-        if (analysedAt == null) {
-            throw new IllegalArgumentException("analysedAt must not be null");
-        }
-        if (flaggedAttestorIds == null) {
-            flaggedAttestorIds = Set.of();
-        }
-        if (findings == null) {
-            findings = List.of();
-        }
+    if (analysedAt == null) {
+        throw new IllegalArgumentException("analysedAt must not be null");
     }
+    flaggedAttestorIds = flaggedAttestorIds == null ? Set.of() : Set.copyOf(flaggedAttestorIds);
+    findings           = findings == null ? List.of() : List.copyOf(findings);
 }

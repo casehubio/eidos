@@ -9,11 +9,10 @@ import io.casehub.eidos.core.trust.RingDetector;
 import io.casehub.eidos.core.trust.TemporalClusterDetector;
 import io.casehub.ledger.api.model.LedgerAttestation;
 import io.casehub.ledger.api.spi.LedgerEntryRepository;
-import io.quarkus.runtime.StartupEvent;
-import io.vertx.mutiny.core.Vertx;
+import io.quarkus.scheduler.Scheduled;
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
@@ -23,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @ApplicationScoped
@@ -34,15 +34,28 @@ public class CoordinationAnalysisService {
     @Inject CoordinationResultStore resultStore;
     @Inject CoordinationConfig config;
     @Inject Event<CoordinationAnalysisCompleted> analysisEvent;
-    @Inject Vertx vertx;
 
-    void onStartup(@Observes StartupEvent event) {
-        if (!config.enabled() || ledgerInstance.isUnsatisfied()) return;
-        long intervalMs = config.analysisInterval().toMillis();
-        long delayMs = 60_000;
-        vertx.setPeriodic(delayMs, intervalMs, id -> analyse());
+    private RingDetector ringDetector;
+    private TemporalClusterDetector temporalDetector;
+    private InsularGroupDetector insularGroupDetector;
+
+    @PostConstruct
+    void init() {
+        var ringConfig = config.ring();
+        var temporalConfig = config.temporal();
+        var insularConfig = config.insularGroup();
+        ringDetector = new RingDetector(
+                ringConfig.minRingLength(), ringConfig.maxDepth(), ringConfig.minEndorsements());
+        temporalDetector = new TemporalClusterDetector(
+                temporalConfig.clusterWindow(), temporalConfig.minClusterSize());
+        insularGroupDetector = new InsularGroupDetector(
+                insularConfig.minGroupSize(), insularConfig.minCoAttestations(),
+                insularConfig.insularityThreshold());
     }
 
+    @Scheduled(every = "${casehub.eidos.coordination.analysis-interval:1h}",
+               delay = 1, delayUnit = TimeUnit.MINUTES,
+               concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void analyse() {
         if (!config.enabled()) return;
         if (ledgerInstance.isUnsatisfied()) return;
@@ -64,18 +77,6 @@ public class CoordinationAnalysisService {
         Instant from = Instant.now().minus(config.analysisWindow());
         Instant to = Instant.now();
         LedgerEntryRepository ledger = ledgerInstance.get();
-
-        var ringConfig = config.ring();
-        var temporalConfig = config.temporal();
-        var insularConfig = config.insularGroup();
-
-        RingDetector ringDetector = new RingDetector(
-                ringConfig.minRingLength(), ringConfig.maxDepth(), ringConfig.minEndorsements());
-        TemporalClusterDetector temporalDetector = new TemporalClusterDetector(
-                temporalConfig.clusterWindow(), temporalConfig.minClusterSize());
-        InsularGroupDetector insularGroupDetector = new InsularGroupDetector(
-                insularConfig.minGroupSize(), insularConfig.minCoAttestations(),
-                insularConfig.insularityThreshold());
 
         Map<String, Map<String, Long>> endorsementGraph =
                 ledger.findEndorsementPairCountsByTimeRange(from, to, tenancyId);

@@ -61,6 +61,12 @@
       <artifactId>quarkus-arc</artifactId>
     </dependency>
 
+    <!-- Scheduler — periodic coordination analysis -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-scheduler</artifactId>
+    </dependency>
+
     <!-- Vert.x + virtual threads (previously transitive via hibernate-reactive) -->
     <dependency>
       <groupId>io.quarkus</groupId>
