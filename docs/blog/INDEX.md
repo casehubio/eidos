@@ -4,3 +4,4 @@
 |------|------|-------|
 | [2026-11-18-mdp04-the-polish-pass.md](2026-11-18-mdp04-the-polish-pass.md) | 2026-11-18 | Three follow-up refinements after the disposition fixes batch: Locale.ROOT, SQL MERGE upsert, and activationCounts→activationWeights rename |
 | [2026-11-27-mdp01-making-anti-gaming-visible.md](2026-11-27-mdp01-making-anti-gaming-visible.md) | 2026-11-27 | TrustObservabilityCollector SPI — transient signal recording vs persisted credibility queries for anti-gaming dashboard |
+| [2026-11-29-mdp01-rewarding-diverse-evidence.md](2026-11-29-mdp01-rewarding-diverse-evidence.md) | 2026-11-29 | Selection-time diversity bonus for trust scores — graduated formula rewards structurally diverse attestor groups |
