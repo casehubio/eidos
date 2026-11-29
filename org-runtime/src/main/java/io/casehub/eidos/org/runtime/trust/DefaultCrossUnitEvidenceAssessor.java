@@ -59,6 +59,7 @@ public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssess
 
         if (sameUnit == 0 && crossUnit == 0) {
             result = new CrossUnitEvidenceAssessment(0, 0, unknown,
+                                                     0, 0.0, 0,
                                                      EvidenceDiversityLevel.UNKNOWN, List.of());
         } else {
             EvidenceDiversityLevel level = crossUnit >= minCrossUnit
@@ -73,6 +74,7 @@ public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssess
             }
 
             result = new CrossUnitEvidenceAssessment(sameUnit, crossUnit, unknown,
+                                                     0, 0.0, 0,
                                                      level, warnings);
         }
 

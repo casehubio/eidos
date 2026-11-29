@@ -53,10 +53,10 @@ class InMemoryTrustObservabilityCollectorTest {
     void diversitySignalAccumulatesCorrectly() {
         collector.record(new TrustObservabilitySignal.DiversitySignal(
                 "t1", "a1", Instant.now(),
-                new CrossUnitEvidenceAssessment(3, 2, 0, EvidenceDiversityLevel.DIVERSE, List.of())));
+                new CrossUnitEvidenceAssessment(3, 2, 0, 0, 0.0, 0, EvidenceDiversityLevel.DIVERSE, List.of())));
         collector.record(new TrustObservabilitySignal.DiversitySignal(
                 "t1", "a1", Instant.now(),
-                new CrossUnitEvidenceAssessment(5, 0, 1, EvidenceDiversityLevel.HOMOGENEOUS, List.of())));
+                new CrossUnitEvidenceAssessment(5, 0, 1, 0, 0.0, 0, EvidenceDiversityLevel.HOMOGENEOUS, List.of())));
 
         var snap = collector.snapshot("t1");
         assertEquals(2, snap.diversityComputationCount());
@@ -124,13 +124,13 @@ class InMemoryTrustObservabilityCollectorTest {
     void diversityDistributionAggregatesAcrossAgents() {
         collector.record(new TrustObservabilitySignal.DiversitySignal(
                 "t1", "a1", Instant.now(),
-                new CrossUnitEvidenceAssessment(1, 3, 0, EvidenceDiversityLevel.DIVERSE, List.of())));
+                new CrossUnitEvidenceAssessment(1, 3, 0, 0, 0.0, 0, EvidenceDiversityLevel.DIVERSE, List.of())));
         collector.record(new TrustObservabilitySignal.DiversitySignal(
                 "t1", "a2", Instant.now(),
-                new CrossUnitEvidenceAssessment(5, 0, 0, EvidenceDiversityLevel.HOMOGENEOUS, List.of())));
+                new CrossUnitEvidenceAssessment(5, 0, 0, 0, 0.0, 0, EvidenceDiversityLevel.HOMOGENEOUS, List.of())));
         collector.record(new TrustObservabilitySignal.DiversitySignal(
                 "t1", "a2", Instant.now(),
-                new CrossUnitEvidenceAssessment(2, 3, 0, EvidenceDiversityLevel.DIVERSE, List.of())));
+                new CrossUnitEvidenceAssessment(2, 3, 0, 0, 0.0, 0, EvidenceDiversityLevel.DIVERSE, List.of())));
 
         var snap = collector.snapshot("t1");
         assertEquals(3, snap.diversityComputationCount());
