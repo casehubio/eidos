@@ -9,6 +9,7 @@ public sealed interface AgentSelection {
         AgentDescriptor agent,
         ResolvedCapability resolvedCapability,
         double trustScore,
+        double diversityBonus,
         String reason
     ) implements AgentSelection {}
 

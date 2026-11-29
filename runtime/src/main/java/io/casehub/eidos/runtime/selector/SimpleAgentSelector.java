@@ -74,6 +74,7 @@ public class SimpleAgentSelector implements AgentSelector {
             best.match().descriptor(),
             best.match().resolvedCapability(),
             best.score(),
+            0.0,
             "highest trust score (simple selector)");
     }
 

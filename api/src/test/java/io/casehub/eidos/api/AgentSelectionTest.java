@@ -12,7 +12,7 @@ class AgentSelectionTest {
         var resolved = new ResolvedCapability(
             AgentCapability.builder().name("code-review").build(),
             new MatchDegree.Exact());
-        var sel = new AgentSelection.Selected(descriptor, resolved, 0.85, "highest trust");
+        var sel = new AgentSelection.Selected(descriptor, resolved, 0.85, 0.0, "highest trust");
 
         assertEquals("agent-1", sel.agent().agentId());
         assertEquals(0.85, sel.trustScore());
@@ -24,7 +24,7 @@ class AgentSelectionTest {
     void selectedAllowsNullResolvedCapability() {
         var descriptor = AgentDescriptor.builder()
             .agentId("agent-1").name("Agent One").slot("reviewer").tenancyId("t1").build();
-        var sel = new AgentSelection.Selected(descriptor, null, 0.5, "slot query");
+        var sel = new AgentSelection.Selected(descriptor, null, 0.5, 0.0, "slot query");
         assertNull(sel.resolvedCapability());
     }
 
