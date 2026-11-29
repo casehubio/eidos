@@ -119,11 +119,12 @@ public record CrossUnitEvidenceAssessment(
         int unknownCount,
         int distinctUnitCount,
         double meanOrgDistance,
+        int maxOrgDistance,
         EvidenceDiversityLevel level,
         List<String> warnings
 ) {
     public static final CrossUnitEvidenceAssessment UNKNOWN =
-            new CrossUnitEvidenceAssessment(0, 0, 0, 0, 0.0,
+            new CrossUnitEvidenceAssessment(0, 0, 0, 0, 0.0, 0,
                     EvidenceDiversityLevel.UNKNOWN, List.of());
 
     public CrossUnitEvidenceAssessment {
@@ -138,10 +139,15 @@ public record CrossUnitEvidenceAssessment(
         if (meanOrgDistance < 0.0) {
             throw new IllegalArgumentException("meanOrgDistance must be non-negative");
         }
+        if (maxOrgDistance < 0) {
+            throw new IllegalArgumentException("maxOrgDistance must be non-negative");
+        }
         warnings = List.copyOf(warnings);
     }
 }
 ```
+
+`maxOrgDistance` is the maximum org-distance observed in the assessed snapshot batch. Used by `InMemoryDiversityAssessmentSource` to track the tenancy-wide `maxObservedDistance` precisely — no ceiling approximation needed.
 
 **Breaking change:** New fields in record constructor. All existing callers must be updated. Known callers:
 - `DefaultCrossUnitEvidenceAssessor` (org-runtime) — will be redesigned
@@ -165,6 +171,7 @@ Revised `assess()` algorithm:
 3. **Compute new metrics:**
    - `distinctUnitCount` = size of collected unit ID set. If no snapshots have `attestor-unit-ids`, this is 0 (graceful fallback for historical attestations).
    - `meanOrgDistance` = sum of valid distances / count of valid distances. If no valid distances, this is 0.0.
+   - `maxOrgDistance` = maximum valid distance in the batch. If no valid distances, this is 0.
 4. **Classify level** — unchanged (`crossUnit >= minCrossUnit` → DIVERSE, else HOMOGENEOUS)
 5. **Build result** — include new fields
 6. **Record DiversitySignal** — unchanged (observability)
@@ -236,15 +243,7 @@ public class InMemoryDiversityAssessmentSource implements DiversityAssessmentSou
         var data = store.computeIfAbsent(tenancyId, k -> new TenancyData());
         data.assessments.put(agentId, assessment);
 
-        // Track max observed distance from the raw assessment data.
-        // meanOrgDistance is not the max — we need the per-snapshot distances.
-        // But we only have the assessment result, not the raw snapshots.
-        // Use the integer ceiling of meanOrgDistance as a lower bound;
-        // the actual max distance for this batch could be higher.
-        // For a precise max, the assessor should report it.
-        // See note below on maxDistance field.
-        int observedMax = (int) Math.ceil(assessment.meanOrgDistance());
-        data.maxDistance.accumulateAndGet(observedMax, Math::max);
+        data.maxDistance.accumulateAndGet(assessment.maxOrgDistance(), Math::max);
     }
 
     @Override
@@ -268,14 +267,6 @@ public class InMemoryDiversityAssessmentSource implements DiversityAssessmentSou
     }
 }
 ```
-
-**Max distance precision:** `meanOrgDistance` is a mean, not a max. To track the actual maximum distance observed in the tenancy, `CrossUnitEvidenceAssessment` should also carry a `maxOrgDistance` field — the maximum distance in the assessed batch. Add to the record:
-
-```java
-int maxOrgDistance   // maximum org-distance in the assessed snapshot batch
-```
-
-The `InMemoryDiversityAssessmentSource.record()` then updates the tenancy max from `assessment.maxOrgDistance()` directly — no ceiling approximation needed.
 
 ### 5. Selection bonus — SimpleAgentSelector
 
