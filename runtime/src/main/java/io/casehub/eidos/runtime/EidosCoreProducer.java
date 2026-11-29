@@ -211,6 +211,12 @@ public class EidosCoreProducer {
         return new NoOpDiversityAssessmentSource();
     }
 
+    @Produces
+    @DefaultBean
+    CoordinationResultStore coordinationResultStore() {
+        return new NoOpCoordinationResultStore();
+    }
+
 
     @Produces
     @DefaultBean
