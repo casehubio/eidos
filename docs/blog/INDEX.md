@@ -7,3 +7,4 @@
 | [2026-11-29-mdp01-rewarding-diverse-evidence.md](2026-11-29-mdp01-rewarding-diverse-evidence.md) | 2026-11-29 | Selection-time diversity bonus for trust scores — graduated formula rewards structurally diverse attestor groups |
 | [2026-11-29-mdp02-catching-the-cartel.md](2026-11-29-mdp02-catching-the-cartel.md) | 2026-11-29 | Coordination detection: ring endorsement, temporal clustering, insular groups — three patterns beyond bilateral pair detection |
 | [2026-11-30-mdp01-closing-the-diversity-loop.md](2026-11-30-mdp01-closing-the-diversity-loop.md) | 2026-11-30 | Wiring CrossUnitEvidenceAssessor into the trust pipeline via cross-repo TrustComputationCallback SPI |
+| [2026-11-30-mdp02-different-eyes-different-evidence.md](2026-11-30-mdp02-different-eyes-different-evidence.md) | 2026-11-30 | Actor type as a second diversity dimension — epistemic modality independence alongside structural independence |
