@@ -35,6 +35,9 @@ public class SimpleAgentSelector implements AgentSelector {
     @ConfigProperty(name = "casehub.eidos.selector.diversity.target-units", defaultValue = "4")
     int targetUnits;
 
+    @ConfigProperty(name = "casehub.eidos.selector.diversity.actor-type-delta", defaultValue = "0.02")
+    double actorTypeDelta;
+
     @Inject
     public SimpleAgentSelector(CapabilityHealth capabilityHealth,
                                Instance<TrustScoreSource> trustSourceInstance,
@@ -52,7 +55,8 @@ public class SimpleAgentSelector implements AgentSelector {
                         double trustThreshold,
                         double bootstrapDefaultScore,
                         double baseDelta,
-                        int targetUnits) {
+                        int targetUnits,
+                        double actorTypeDelta) {
         this.capabilityHealth = capabilityHealth;
         this.trustSourceInstance = trustSourceInstance;
         this.diversitySourceInstance = diversitySourceInstance;
@@ -61,6 +65,7 @@ public class SimpleAgentSelector implements AgentSelector {
         this.bootstrapDefaultScore = bootstrapDefaultScore;
         this.baseDelta = baseDelta;
         this.targetUnits = targetUnits;
+        this.actorTypeDelta = actorTypeDelta;
     }
 
     @Override
@@ -94,9 +99,11 @@ public class SimpleAgentSelector implements AgentSelector {
         if (best.diversityBonus() > 0.0 && diversitySourceInstance.isResolvable()) {
             var bestAssessment = diversitySourceInstance.get()
                     .latestAssessment(context.tenancyId(), best.match().descriptor().agentId());
-            reason = "highest trust score + diversity bonus +%.4f (%d units, mean distance %.1f) (simple selector)"
+            String actorTypePart = bestAssessment.distinctActorTypeCount() >= 2
+                    ? ", %d actor types".formatted(bestAssessment.distinctActorTypeCount()) : "";
+            reason = "highest trust score + diversity bonus +%.4f (%d units, mean distance %.1f%s) (simple selector)"
                     .formatted(best.diversityBonus(), bestAssessment.distinctUnitCount(),
-                            bestAssessment.meanOrgDistance());
+                            bestAssessment.meanOrgDistance(), actorTypePart);
         } else {
             reason = "highest trust score (simple selector)";
         }
@@ -173,24 +180,37 @@ public class SimpleAgentSelector implements AgentSelector {
     }
 
     private double computeDiversityBonus(String tenancyId, String agentId) {
-        if (!diversitySourceInstance.isResolvable() || baseDelta <= 0.0 || targetUnits <= 0) {
+        if (!diversitySourceInstance.isResolvable()) {
             return 0.0;
         }
         var source = diversitySourceInstance.get();
         var assessment = source.latestAssessment(tenancyId, agentId);
+
+        double unitComponent = computeUnitDiversityComponent(assessment, source, tenancyId);
+        double actorTypeComponent = computeActorTypeDiversityComponent(assessment);
+
+        return unitComponent + actorTypeComponent;
+    }
+
+    private double computeUnitDiversityComponent(EvidenceDiversityAssessment assessment,
+                                                  DiversityAssessmentSource source,
+                                                  String tenancyId) {
+        if (baseDelta <= 0.0 || targetUnits <= 0) return 0.0;
         if (assessment.unitDiversityLevel() == EvidenceDiversityLevel.UNKNOWN
-                || assessment.distinctUnitCount() == 0) {
-            return 0.0;
-        }
+                || assessment.distinctUnitCount() == 0) return 0.0;
 
         int maxDistance = source.maxObservedDistance(tenancyId);
-        if (maxDistance <= 0) {
-            return 0.0;
-        }
+        if (maxDistance <= 0) return 0.0;
 
         double breadth = Math.min((double) assessment.distinctUnitCount() / targetUnits, 1.0);
         double distanceQuality = Math.min(assessment.meanOrgDistance() / maxDistance, 1.0);
         return baseDelta * breadth * distanceQuality;
+    }
+
+    private double computeActorTypeDiversityComponent(EvidenceDiversityAssessment assessment) {
+        if (actorTypeDelta <= 0.0) return 0.0;
+        if (assessment.distinctActorTypeCount() < 2) return 0.0;
+        return actorTypeDelta;
     }
 
     private record ScoredMatch(AgentMatch match, double score, double diversityBonus) {
