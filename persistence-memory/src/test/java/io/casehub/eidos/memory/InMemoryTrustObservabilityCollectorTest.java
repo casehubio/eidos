@@ -3,6 +3,7 @@ package io.casehub.eidos.memory;
 import io.casehub.eidos.api.AgentObservabilitySnapshot;
 import io.casehub.eidos.api.EvidenceDiversityAssessment;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
+import java.util.Set;
 import io.casehub.eidos.api.TrustObservabilitySignal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,10 +54,10 @@ class InMemoryTrustObservabilityCollectorTest {
     void diversitySignalAccumulatesCorrectly() {
         collector.record(new TrustObservabilitySignal.DiversitySignal(
                 "t1", "a1", Instant.now(),
-                new EvidenceDiversityAssessment(3, 2, 0, 0, 0.0, 0, 0, EvidenceDiversityLevel.DIVERSE, List.of())));
+                new EvidenceDiversityAssessment(3, 2, 0, 0, 0.0, 0, Set.of(), EvidenceDiversityLevel.DIVERSE, List.of())));
         collector.record(new TrustObservabilitySignal.DiversitySignal(
                 "t1", "a1", Instant.now(),
-                new EvidenceDiversityAssessment(5, 0, 1, 0, 0.0, 0, 0, EvidenceDiversityLevel.HOMOGENEOUS, List.of())));
+                new EvidenceDiversityAssessment(5, 0, 1, 0, 0.0, 0, Set.of(), EvidenceDiversityLevel.HOMOGENEOUS, List.of())));
 
         var snap = collector.snapshot("t1");
         assertEquals(2, snap.diversityComputationCount());
@@ -124,13 +125,13 @@ class InMemoryTrustObservabilityCollectorTest {
     void diversityDistributionAggregatesAcrossAgents() {
         collector.record(new TrustObservabilitySignal.DiversitySignal(
                 "t1", "a1", Instant.now(),
-                new EvidenceDiversityAssessment(1, 3, 0, 0, 0.0, 0, 0, EvidenceDiversityLevel.DIVERSE, List.of())));
+                new EvidenceDiversityAssessment(1, 3, 0, 0, 0.0, 0, Set.of(), EvidenceDiversityLevel.DIVERSE, List.of())));
         collector.record(new TrustObservabilitySignal.DiversitySignal(
                 "t1", "a2", Instant.now(),
-                new EvidenceDiversityAssessment(5, 0, 0, 0, 0.0, 0, 0, EvidenceDiversityLevel.HOMOGENEOUS, List.of())));
+                new EvidenceDiversityAssessment(5, 0, 0, 0, 0.0, 0, Set.of(), EvidenceDiversityLevel.HOMOGENEOUS, List.of())));
         collector.record(new TrustObservabilitySignal.DiversitySignal(
                 "t1", "a2", Instant.now(),
-                new EvidenceDiversityAssessment(2, 3, 0, 0, 0.0, 0, 0, EvidenceDiversityLevel.DIVERSE, List.of())));
+                new EvidenceDiversityAssessment(2, 3, 0, 0, 0.0, 0, Set.of(), EvidenceDiversityLevel.DIVERSE, List.of())));
 
         var snap = collector.snapshot("t1");
         assertEquals(3, snap.diversityComputationCount());
