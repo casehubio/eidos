@@ -13,12 +13,11 @@ Add actor type (HUMAN/AGENT/SYSTEM) as a diversity dimension in the evidence div
 Four layers of change, four modules touched:
 
 ```
-CALLBACK INJECTION (trust computation time — org-runtime):
-  DiversityAssessmentTrustCallback
-    already iterates LedgerAttestation objects and parses relevanceSnapshot
-    NEW: injects "attestor-type" from attestation.attestorType into parsed
-         snapshot maps before passing to the assessor
-    No enricher needed — attestorType is a pre-existing typed field
+WRITE PATH (attestation time — eidos-core):
+  ActorTypeAttestationEnricher (NEW)
+    implements LedgerAttestationEnricher
+    writes "attestor-type" from attestation.attestorType into relevanceSnapshot
+    null-safe: skips when attestorType is null (historical attestations)
 
 ASSESSMENT (trust computation time — org-runtime):
   DefaultEvidenceDiversityAssessor (renamed from DefaultCrossUnitEvidenceAssessor)
@@ -32,15 +31,15 @@ DIVERSITY DATA PATH (caller-mediated — existing SPI):
 SELECTION PATH (agent selection time — runtime):
   SimpleAgentSelector
     existing: baseDelta * breadth * distanceQuality
-    NEW: + actorTypeDelta * actorTypeRatio
+    NEW: + actorTypeDelta (binary, when distinctActorTypeCount >= 2)
     ranks by trustScore + totalDiversityBonus
 ```
 
-## Rename: CrossUnitEvidenceAssessment → EvidenceDiversityAssessment
+## Renames
 
 The record has evolved beyond cross-unit metrics to encompass evidence diversity generally. Pre-release is the cheapest time to fix naming before API versioning debt accumulates.
 
-**Renames:**
+**Type renames:**
 - `CrossUnitEvidenceAssessment` → `EvidenceDiversityAssessment` (api/)
 - `CrossUnitEvidenceAssessor` → `EvidenceDiversityAssessor` (api/)
 - `CrossUnitEvidenceAssessmentTest` → `EvidenceDiversityAssessmentTest` (api/)
@@ -48,8 +47,17 @@ The record has evolved beyond cross-unit metrics to encompass evidence diversity
 - `DefaultCrossUnitEvidenceAssessorTest` → `DefaultEvidenceDiversityAssessorTest` (org-runtime/)
 - `NoOpCrossUnitEvidenceAssessor` → `NoOpEvidenceDiversityAssessor` (eidos-core/)
 - `NoOpCrossUnitEvidenceAssessorTest` → `NoOpEvidenceDiversityAssessorTest` (eidos-core/)
+- `OrgDistanceUtil` → `SnapshotExtractionUtil` (org-runtime/)
+- `OrgDistanceUtilTest` → `SnapshotExtractionUtilTest` (org-runtime/)
 
-Downstream references in `DiversityAssessmentSource`, `InMemoryDiversityAssessmentSource`, `SimpleAgentSelector`, `DiversityAssessmentTrustCallback`, `DiversityBonusAppliedEvent`, `TrustObservabilitySignal.DiversitySignal`, and all tests update mechanically.
+**Field rename:**
+- `EvidenceDiversityLevel level` → `EvidenceDiversityLevel unitDiversityLevel` — makes scope explicit now that the record carries both unit and actor type diversity metrics
+
+**CDI wiring updates (non-mechanical):**
+- `EidosCoreProducer.crossUnitEvidenceAssessor()` — rename producer method, update return type and instantiated class
+- `NoOpDiversityAssessmentSource` (eidos-core/) — update import and method signatures
+
+**Mechanical reference updates** in `DiversityAssessmentSource`, `InMemoryDiversityAssessmentSource`, `SimpleAgentSelector`, `DiversityAssessmentTrustCallback`, `DiversityBonusAppliedEvent`, `TrustObservabilitySignal.DiversitySignal`, `InMemoryTrustObservabilityCollectorTest`, and all tests.
 
 ## Deliverables
 
@@ -57,7 +65,7 @@ Downstream references in `DiversityAssessmentSource`, `InMemoryDiversityAssessme
 
 **Module:** `api`
 
-Add `distinctActorTypeCount` field:
+Add `distinctActorTypeCount` field and rename `level` → `unitDiversityLevel`:
 
 ```java
 public record EvidenceDiversityAssessment(
@@ -67,39 +75,55 @@ public record EvidenceDiversityAssessment(
         int distinctUnitCount,
         double meanOrgDistance,
         int maxOrgDistance,
-        int distinctActorTypeCount,    // NEW
-        EvidenceDiversityLevel level,
+        int distinctActorTypeCount,       // NEW
+        EvidenceDiversityLevel unitDiversityLevel,  // RENAMED from level
         List<String> warnings
 ) { ... }
 ```
 
 The `UNKNOWN` sentinel sets `distinctActorTypeCount = 0`. Compact constructor validates `distinctActorTypeCount >= 0`.
 
-### 2. Callback injection — DiversityAssessmentTrustCallback
+### 2. Enricher — ActorTypeAttestationEnricher
 
-**Module:** `org-runtime`
+**Module:** `eidos-core` (not `org-runtime` — actor type is an identity concept, not an org concept)
 
-The callback currently skips attestations with null/blank `relevanceSnapshot` (line 50-52). To capture actor type for all attestations — including those without enricher-written data — the callback must create a map for attestations that have no snapshot:
+A new `LedgerAttestationEnricher` that writes `attestor-type` into the `relevanceSnapshot` JSON. Follows the established enricher pattern for consistency and auditability — enricher-written data is persisted in the snapshot and can be inspected after the fact.
 
 ```java
-for (LedgerAttestation attestation : attestations) {
-    Map<String, Object> snapshot;
-    if (attestation.relevanceSnapshot != null
-            && !attestation.relevanceSnapshot.isBlank()) {
-        snapshot = MAPPER.readValue(attestation.relevanceSnapshot, MAP_TYPE);
-    } else {
-        snapshot = new LinkedHashMap<>();
+@ApplicationScoped
+public class ActorTypeAttestationEnricher implements LedgerAttestationEnricher {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
+
+    @Override
+    public void enrich(LedgerAttestation attestation, LedgerEntry entry) {
+        if (attestation.attestorType == null) {
+            return;
+        }
+
+        try {
+            Map<String, Object> snapshot = attestation.relevanceSnapshot != null
+                    ? MAPPER.readValue(attestation.relevanceSnapshot, MAP_TYPE)
+                    : new LinkedHashMap<>();
+            snapshot.put(SnapshotExtractionUtil.ATTESTOR_TYPE_KEY,
+                         attestation.attestorType.name());
+            attestation.relevanceSnapshot = MAPPER.writeValueAsString(snapshot);
+        } catch (JsonProcessingException e) {
+            // non-fatal — actor type simply won't be counted for this attestation
+        }
     }
-    snapshot.put("attestor-type", attestation.attestorType.name());
-    snapshots.add(snapshot);
+
+    @Override
+    public String name() {
+        return "actor-type";
+    }
 }
 ```
 
-This avoids creating a new `LedgerAttestationEnricher` CDI bean. The `attestorType` field is always present on `LedgerAttestation` — no gating, no early-return, no dependency on org-distance availability.
+**Why an enricher, not callback injection:** The `relevanceSnapshot` is the established extension point for new snapshot-level data per ARC42STORIES §4. Enricher-written data is persisted and auditable; callback-injected data is transient. If a trust computation is questioned, the stored snapshot shows which actor types were present. The enricher is ~15 lines and follows the pattern used by `OrgDistanceAttestationEnricher` and `CapabilityOverlapAttestationEnricher`.
 
-**Behavioral change:** Attestations without a `relevanceSnapshot` are no longer skipped. They contribute an `attestor-type` key (and nothing else) to the snapshot list. The assessor's existing logic handles this gracefully: `extractDistance()` returns -1 (counted as `unknown`), `extractUnitIds()` returns empty list, and the new `extractActorType()` returns the type string.
-
-**Key for extraction:** `attestor-type` (string value: `"HUMAN"`, `"AGENT"`, or `"SYSTEM"`).
+**Module choice:** `eidos-core` already depends on `casehub-ledger-api` (for `LedgerAttestationEnricher` SPI) and `casehub-platform-api` (for `ActorType`). Actor type is an identity concept, not an organizational one — placing it in `org-runtime` would couple org structure to identity classification.
 
 ### 3. Assessor extraction — DefaultEvidenceDiversityAssessor
 
@@ -113,14 +137,14 @@ Set<String> distinctActorTypes = new HashSet<>();
 for (Map<String, Object> snapshot : snapshots) {
     // ... existing org-distance extraction ...
 
-    String actorType = extractActorType(snapshot);
+    String actorType = SnapshotExtractionUtil.extractActorType(snapshot);
     if (actorType != null) {
         distinctActorTypes.add(actorType);
     }
 }
 ```
 
-Add `extractActorType` to `OrgDistanceUtil` (or a renamed utility):
+Add `extractActorType` to `SnapshotExtractionUtil` (renamed from `OrgDistanceUtil`):
 
 ```java
 public static final String ATTESTOR_TYPE_KEY = "attestor-type";
@@ -138,17 +162,15 @@ public static String extractActorType(Map<String, Object> snapshot) {
 
 **Module:** `runtime`
 
-New config properties:
+New config property:
 
 ```java
 @ConfigProperty(name = "casehub.eidos.selector.diversity.actor-type-delta",
                 defaultValue = "0.02")
 double actorTypeDelta;
-
-@ConfigProperty(name = "casehub.eidos.selector.diversity.target-actor-types",
-                defaultValue = "2")
-int targetActorTypes;
 ```
+
+The actor type bonus is binary: 0 or `actorTypeDelta`. With only 3 possible actor types and `targetActorTypes` defaulting to 2, a graduated formula produces no meaningful gradient (see Formula Summary). Simplifying to binary avoids configuration complexity for a non-existent gradient. If the type space grows in the future, graduation can be reintroduced.
 
 Updated `computeDiversityBonus()`:
 
@@ -170,7 +192,7 @@ private double computeUnitDiversityComponent(EvidenceDiversityAssessment assessm
                                               DiversityAssessmentSource source,
                                               String tenancyId) {
     if (baseDelta <= 0.0 || targetUnits <= 0) return 0.0;
-    if (assessment.level() == EvidenceDiversityLevel.UNKNOWN
+    if (assessment.unitDiversityLevel() == EvidenceDiversityLevel.UNKNOWN
             || assessment.distinctUnitCount() == 0) return 0.0;
 
     int maxDistance = source.maxObservedDistance(tenancyId);
@@ -182,12 +204,9 @@ private double computeUnitDiversityComponent(EvidenceDiversityAssessment assessm
 }
 
 private double computeActorTypeDiversityComponent(EvidenceDiversityAssessment assessment) {
-    if (actorTypeDelta <= 0.0 || targetActorTypes <= 0) return 0.0;
+    if (actorTypeDelta <= 0.0) return 0.0;
     if (assessment.distinctActorTypeCount() < 2) return 0.0;
-
-    double actorTypeRatio = Math.min(
-            (double) assessment.distinctActorTypeCount() / targetActorTypes, 1.0);
-    return actorTypeDelta * actorTypeRatio;
+    return actorTypeDelta;
 }
 ```
 
@@ -212,23 +231,28 @@ unitComponent = baseDelta × breadth × distanceQuality
   baseDelta       = 0.03 (default, configurable)
   breadth         = min(distinctUnitCount / targetUnits, 1.0)
   distanceQuality = min(meanOrgDistance / maxObservedDistance, 1.0)
-  gated on: level ≠ UNKNOWN, distinctUnitCount > 0, maxObservedDistance > 0
+  gated on: unitDiversityLevel ≠ UNKNOWN, distinctUnitCount > 0, maxObservedDistance > 0
 
-actorTypeComponent = actorTypeDelta × actorTypeRatio
+actorTypeComponent = actorTypeDelta (binary)
   actorTypeDelta    = 0.02 (default, configurable — smaller than baseDelta)
-  actorTypeRatio    = min(distinctActorTypeCount / targetActorTypes, 1.0)
   gated on: distinctActorTypeCount ≥ 2
+  Rationale for binary: with 3 possible actor types and a threshold of 2,
+  the graduated formula min(count/target, 1.0) produces only two values:
+  0 (count < 2) or 1.0 (count >= 2). Graduation adds configuration
+  complexity for no actual gradient. Reintroduce if the type space grows.
 
 Maximum total bonus at defaults: 0.03 + 0.02 = 0.05
 ```
 
+**Dimension correlation note:** Unit diversity and actor type diversity are correlated in practice — human attestors and AI agents typically belong to different org units, so diverse actor types often imply diverse units. The additive formula can reward the same underlying diversity signal partially. At a combined maximum of 0.05, the double-counting has negligible ranking impact and both signals capture genuinely different epistemic properties worth rewarding independently (structural independence vs modality independence).
+
 ## Known Limitations
 
-1. **Equal type boundaries:** All actor type distinctions are treated as equally epistemically significant. In practice, HUMAN↔AGENT has stronger epistemic independence than AGENT↔SYSTEM (shared infrastructure/failure modes). Weighted boundaries could be a future refinement but add complexity for marginal precision with only 3 types.
+1. **Equal type boundaries:** All actor type distinctions are treated as equally epistemically significant. In practice, HUMAN↔AGENT has stronger epistemic independence than AGENT↔SYSTEM (shared infrastructure/failure modes). Weighted boundaries are deferred — see casehubio/eidos#TBD.
 
-2. **Richness only, not evenness:** 50 AI agents + 1 human gives `distinctActorTypeCount = 2`, same as 25 AI + 25 human. With only 3 possible types, evenness measurement is too noisy to be meaningful. If the type space expands, evenness should be revisited.
+2. **Richness only, not evenness:** 50 AI agents + 1 human gives `distinctActorTypeCount = 2`, same as 25 AI + 25 human. With only 3 possible types, evenness measurement is too noisy to be meaningful. Revisit if the type space expands — see casehubio/eidos#TBD.
 
-3. **DiversityAssessmentSource coupling:** The SPI stores the renamed `EvidenceDiversityAssessment` record. Future diversity dimensions that don't fit this record's structure would require SPI evolution.
+3. **DiversityAssessmentSource coupling:** The SPI stores the renamed `EvidenceDiversityAssessment` record. Future diversity dimensions that don't fit this record's structure would require SPI evolution — see casehubio/eidos#TBD.
 
 ## Testing Strategy
 
@@ -236,8 +260,10 @@ Maximum total bonus at defaults: 0.03 + 0.02 = 0.05
 
 - `EvidenceDiversityAssessmentTest` — constructor validation for `distinctActorTypeCount` (non-negative, included in UNKNOWN sentinel)
 - `DefaultEvidenceDiversityAssessorTest` — actor type extraction: single type → count 1, mixed types → correct distinct count, missing `attestor-type` key → count 0, null snapshots → UNKNOWN
-- `SimpleAgentSelectorTest` — actor type bonus calculation: `distinctActorTypeCount < 2` → no bonus, `distinctActorTypeCount = 2` → `actorTypeDelta * 1.0`, `distinctActorTypeCount = 3` → `actorTypeDelta * min(3/targetActorTypes, 1.0)`, combined unit + actor type bonus, `actorTypeDelta = 0` disables actor type bonus
-- `OrgDistanceUtilTest` — `extractActorType()`: present string → extracted, non-string → null, missing key → null
+- `SimpleAgentSelectorTest` — actor type bonus: `distinctActorTypeCount < 2` → 0, `distinctActorTypeCount >= 2` → `actorTypeDelta`, combined unit + actor type bonus, `actorTypeDelta = 0` disables
+- `SnapshotExtractionUtilTest` — `extractActorType()`: present string → extracted, non-string → null, missing key → null
+- `ActorTypeAttestationEnricherTest` — writes `attestor-type` to snapshot; null `attestorType` → skipped; existing snapshot preserved; null snapshot → creates new map
+- `DiversityAssessmentTrustCallbackTest` — no behavioral change (callback continues to skip null snapshots)
 
 ### Integration tests (examples/agent-scenarios)
 
