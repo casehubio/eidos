@@ -47,8 +47,8 @@ The record has evolved beyond cross-unit metrics to encompass evidence diversity
 - `DefaultEvidenceDiversityAssessorTest` → `DefaultEvidenceDiversityAssessorTest` (org-runtime/)
 - `NoOpEvidenceDiversityAssessor` → `NoOpEvidenceDiversityAssessor` (eidos-core/)
 - `NoOpEvidenceDiversityAssessorTest` → `NoOpEvidenceDiversityAssessorTest` (eidos-core/)
-- `OrgDistanceUtil` → `SnapshotExtractionUtil` (org-runtime/)
-- `OrgDistanceUtilTest` → `SnapshotExtractionUtilTest` (org-runtime/)
+- `SnapshotExtractionUtil` → `SnapshotExtractionUtil` (org-runtime/)
+- `SnapshotExtractionUtilTest` → `SnapshotExtractionUtilTest` (org-runtime/)
 
 **Field rename:**
 - `EvidenceDiversityLevel level` → `EvidenceDiversityLevel unitDiversityLevel` — makes scope explicit now that the record carries both unit and actor type diversity metrics
@@ -144,7 +144,7 @@ for (Map<String, Object> snapshot : snapshots) {
 }
 ```
 
-Add `extractActorType` to `SnapshotExtractionUtil` (renamed from `OrgDistanceUtil`):
+Add `extractActorType` to `SnapshotExtractionUtil` (renamed from `SnapshotExtractionUtil`):
 
 ```java
 public static final String ATTESTOR_TYPE_KEY = "attestor-type";

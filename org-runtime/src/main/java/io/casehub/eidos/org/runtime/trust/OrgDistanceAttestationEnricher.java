@@ -48,7 +48,7 @@ public class OrgDistanceAttestationEnricher implements LedgerAttestationEnricher
             Map<String, Object> snapshot = attestation.relevanceSnapshot != null
                     ? MAPPER.readValue(attestation.relevanceSnapshot, MAP_TYPE)
                     : new LinkedHashMap<>();
-            snapshot.put(OrgDistanceUtil.SNAPSHOT_KEY, distance);
+            snapshot.put(SnapshotExtractionUtil.SNAPSHOT_KEY, distance);
 
             if (orgRegistryInstance.isResolvable()) {
                 List<String> unitIds = orgRegistryInstance.get()
@@ -56,7 +56,7 @@ public class OrgDistanceAttestationEnricher implements LedgerAttestationEnricher
                         .map(OrganizationalUnit::unitId)
                         .toList();
                 if (!unitIds.isEmpty()) {
-                    snapshot.put(OrgDistanceUtil.ATTESTOR_UNIT_IDS_KEY, unitIds);
+                    snapshot.put(SnapshotExtractionUtil.ATTESTOR_UNIT_IDS_KEY, unitIds);
                 }
             }
 

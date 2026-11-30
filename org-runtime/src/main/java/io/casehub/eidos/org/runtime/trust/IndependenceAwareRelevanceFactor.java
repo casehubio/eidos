@@ -51,7 +51,7 @@ public class IndependenceAwareRelevanceFactor implements AttestationRelevanceFac
         List<UUID> unknown   = new ArrayList<>();
 
         for (AttestationRelevanceContext ctx : ctxs) {
-            int distance = OrgDistanceUtil.extractDistance(ctx.snapshot());
+            int distance = SnapshotExtractionUtil.extractDistance(ctx.snapshot());
             if (distance == 1) {
                 sameUnit.add(ctx.attestationId());
             } else if (distance > 1) {

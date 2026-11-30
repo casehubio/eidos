@@ -31,7 +31,7 @@ public class OrgProximityRelevanceFactor implements AttestationRelevanceFactor {
 
     @Override
     public RelevanceAssessment assess(AttestationRelevanceContext ctx) {
-        int distance = OrgDistanceUtil.extractDistance(ctx.snapshot());
+        int distance = SnapshotExtractionUtil.extractDistance(ctx.snapshot());
         if (distance <= 0) {
             return RelevanceAssessment.NEUTRAL;
         }

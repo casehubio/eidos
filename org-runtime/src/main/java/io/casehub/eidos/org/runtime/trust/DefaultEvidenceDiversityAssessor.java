@@ -51,7 +51,7 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
         int         maxDistance   = 0;
 
         for (Map<String, Object> snapshot : snapshots) {
-            int distance = OrgDistanceUtil.extractDistance(snapshot);
+            int distance = SnapshotExtractionUtil.extractDistance(snapshot);
             if (distance == 1) {
                 sameUnit++;
             } else if (distance > 1) {
@@ -66,7 +66,7 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
                 maxDistance = Math.max(maxDistance, distance);
             }
 
-            List<String> unitIds = OrgDistanceUtil.extractUnitIds(snapshot);
+            List<String> unitIds = SnapshotExtractionUtil.extractUnitIds(snapshot);
             distinctUnits.addAll(unitIds);
         }
 

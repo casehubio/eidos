@@ -3,7 +3,7 @@ package io.casehub.eidos.org.runtime.trust;
 import java.util.List;
 import java.util.Map;
 
-public final class OrgDistanceUtil {
+public final class SnapshotExtractionUtil {
 
     public static final String SNAPSHOT_KEY = "org-distance";
     public static final String ATTESTOR_UNIT_IDS_KEY = "attestor-unit-ids";
@@ -35,5 +35,5 @@ public final class OrgDistanceUtil {
     }
 
 
-    private OrgDistanceUtil() {}
+    private SnapshotExtractionUtil() {}
 }

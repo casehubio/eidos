@@ -214,7 +214,7 @@ The assessment is per-capability: the engine calls `assess()` with the attestati
 ### Unit Tests (pure Java, no CDI)
 
 - `EvidenceDiversityAssessmentTest` — compact constructor validates non-negative counts, warnings immutable
-- `OrgDistanceUtilTest` — extractDistance: null snapshot → -1, missing key → -1, non-Number → -1, valid distance → value
+- `SnapshotExtractionUtilTest` — extractDistance: null snapshot → -1, missing key → -1, non-Number → -1, valid distance → value
 - `DefaultEvidenceDiversityAssessorTest`:
   - Empty/null snapshots → UNKNOWN
   - All same-unit (distance=1) → HOMOGENEOUS with warning
@@ -239,8 +239,8 @@ The assessment is per-capability: the engine calls `assess()` with the attestati
 - `EvidenceDiversityAssessment` record and `EvidenceDiversityLevel` enum in `eidos-org-api`
 - `DefaultEvidenceDiversityAssessor` in `eidos-org-runtime`
 - `NoOpEvidenceDiversityAssessor` `@DefaultBean` in `eidos-runtime`
-- `OrgDistanceUtil` shared utility in `eidos-org-runtime`
-- Refactor `IndependenceAwareRelevanceFactor` and `OrgProximityRelevanceFactor` to use `OrgDistanceUtil`
+- `SnapshotExtractionUtil` shared utility in `eidos-org-runtime`
+- Refactor `IndependenceAwareRelevanceFactor` and `OrgProximityRelevanceFactor` to use `SnapshotExtractionUtil`
 - Unit tests for all new types and refactored usages
 
 **Out of scope:**
