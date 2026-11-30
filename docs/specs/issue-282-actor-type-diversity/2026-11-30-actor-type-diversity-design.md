@@ -79,15 +79,25 @@ The `UNKNOWN` sentinel sets `distinctActorTypeCount = 0`. Compact constructor va
 
 **Module:** `org-runtime`
 
-In the method that iterates `LedgerAttestation` objects and parses their `relevanceSnapshot`, inject the attestor type into each parsed map:
+The callback currently skips attestations with null/blank `relevanceSnapshot` (line 50-52). To capture actor type for all attestations — including those without enricher-written data — the callback must create a map for attestations that have no snapshot:
 
 ```java
-Map<String, Object> snapshot = parseOrCreateSnapshot(attestation);
-snapshot.put("attestor-type", attestation.attestorType.name());
-snapshots.add(snapshot);
+for (LedgerAttestation attestation : attestations) {
+    Map<String, Object> snapshot;
+    if (attestation.relevanceSnapshot != null
+            && !attestation.relevanceSnapshot.isBlank()) {
+        snapshot = MAPPER.readValue(attestation.relevanceSnapshot, MAP_TYPE);
+    } else {
+        snapshot = new LinkedHashMap<>();
+    }
+    snapshot.put("attestor-type", attestation.attestorType.name());
+    snapshots.add(snapshot);
+}
 ```
 
 This avoids creating a new `LedgerAttestationEnricher` CDI bean. The `attestorType` field is always present on `LedgerAttestation` — no gating, no early-return, no dependency on org-distance availability.
+
+**Behavioral change:** Attestations without a `relevanceSnapshot` are no longer skipped. They contribute an `attestor-type` key (and nothing else) to the snapshot list. The assessor's existing logic handles this gracefully: `extractDistance()` returns -1 (counted as `unknown`), `extractUnitIds()` returns empty list, and the new `extractActorType()` returns the type string.
 
 **Key for extraction:** `attestor-type` (string value: `"HUMAN"`, `"AGENT"`, or `"SYSTEM"`).
 
