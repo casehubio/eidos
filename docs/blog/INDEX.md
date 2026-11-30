@@ -8,3 +8,4 @@
 | [2026-11-29-mdp02-catching-the-cartel.md](2026-11-29-mdp02-catching-the-cartel.md) | 2026-11-29 | Coordination detection: ring endorsement, temporal clustering, insular groups — three patterns beyond bilateral pair detection |
 | [2026-11-30-mdp01-closing-the-diversity-loop.md](2026-11-30-mdp01-closing-the-diversity-loop.md) | 2026-11-30 | Wiring CrossUnitEvidenceAssessor into the trust pipeline via cross-repo TrustComputationCallback SPI |
 | [2026-11-30-mdp02-different-eyes-different-evidence.md](2026-11-30-mdp02-different-eyes-different-evidence.md) | 2026-11-30 | Actor type as a second diversity dimension — epistemic modality independence alongside structural independence |
+| [2026-11-30-mdp03-not-all-diversity-is-equal.md](2026-11-30-mdp03-not-all-diversity-is-equal.md) | 2026-11-30 | Weighted actor type boundaries — not all type transitions are equally epistemically significant |
