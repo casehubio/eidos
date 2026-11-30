@@ -77,7 +77,7 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
         if (sameUnit == 0 && crossUnit == 0) {
             result = new EvidenceDiversityAssessment(0, 0, unknown,
                                                      distinctUnits.size(), meanOrgDistance, maxDistance,
-                                                     EvidenceDiversityLevel.UNKNOWN, List.of());
+                                                     0, EvidenceDiversityLevel.UNKNOWN, List.of());
         } else {
             EvidenceDiversityLevel level = crossUnit >= minCrossUnit
                                            ? EvidenceDiversityLevel.DIVERSE
@@ -92,7 +92,7 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
 
             result = new EvidenceDiversityAssessment(sameUnit, crossUnit, unknown,
                                                      distinctUnits.size(), meanOrgDistance, maxDistance,
-                                                     level, warnings);
+                                                     0, level, warnings);
         }
 
         observabilityCollector.record(new TrustObservabilitySignal.DiversitySignal(

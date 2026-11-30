@@ -228,7 +228,7 @@ class SimpleAgentSelectorTest {
                 .thenReturn(EvidenceDiversityAssessment.UNKNOWN);
         when(diversitySource.latestAssessment("t1", "agent-2"))
                 .thenReturn(new EvidenceDiversityAssessment(2, 3, 0, 4, 3.0, 4,
-                                                            EvidenceDiversityLevel.DIVERSE, List.of()));
+                                                            0, EvidenceDiversityLevel.DIVERSE, List.of()));
         when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
 
         var result = selectorWithDiversity.select(List.of(m1, m2),
@@ -289,7 +289,7 @@ class SimpleAgentSelectorTest {
 
         when(diversitySource.latestAssessment("t1", "agent-1"))
                 .thenReturn(new EvidenceDiversityAssessment(1, 1, 0, 2, 2.0, 2,
-                                                            EvidenceDiversityLevel.DIVERSE, List.of()));
+                                                            0, EvidenceDiversityLevel.DIVERSE, List.of()));
 
         var selectorWithDiversity = new SimpleAgentSelector(
                 healthMock, trustSourceInstance, diversityInstance,
@@ -318,7 +318,7 @@ class SimpleAgentSelectorTest {
         when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
         when(diversitySource.latestAssessment("t1", "agent-1"))
                 .thenReturn(new EvidenceDiversityAssessment(1, 4, 0, 4, 3.0, 4,
-                                                            EvidenceDiversityLevel.DIVERSE, List.of()));
+                                                            0, EvidenceDiversityLevel.DIVERSE, List.of()));
 
         var selectorWithDiversity = new SimpleAgentSelector(
                 healthMock, trustSourceInstance, diversityInstance,

@@ -10,12 +10,13 @@ public record EvidenceDiversityAssessment(
         int distinctUnitCount,
         double meanOrgDistance,
         int maxOrgDistance,
+        int distinctActorTypeCount,
         EvidenceDiversityLevel unitDiversityLevel,
         List<String> warnings
 ) {
     public static final EvidenceDiversityAssessment UNKNOWN =
             new EvidenceDiversityAssessment(0, 0, 0, 0, 0.0, 0,
-                                            EvidenceDiversityLevel.UNKNOWN, List.of());
+                                            0, EvidenceDiversityLevel.UNKNOWN, List.of());
 
     public EvidenceDiversityAssessment {
         Objects.requireNonNull(unitDiversityLevel, "level must not be null");
@@ -31,6 +32,9 @@ public record EvidenceDiversityAssessment(
         }
         if (maxOrgDistance < 0) {
             throw new IllegalArgumentException("maxOrgDistance must be non-negative");
+        }
+        if (distinctActorTypeCount < 0) {
+            throw new IllegalArgumentException("distinctActorTypeCount must be non-negative");
         }
         warnings = List.copyOf(warnings);
     }
