@@ -2,6 +2,7 @@ package io.casehub.eidos.runtime.selector;
 
 import io.casehub.eidos.api.*;
 import io.casehub.eidos.api.CapabilityHealth.CapabilityStatus;
+import io.casehub.platform.api.identity.ActorType;
 import io.casehub.ledger.api.spi.TrustScoreSource;
 import jakarta.enterprise.inject.Instance;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.OptionalDouble;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.any;
@@ -228,7 +230,7 @@ class SimpleAgentSelectorTest {
                 .thenReturn(EvidenceDiversityAssessment.UNKNOWN);
         when(diversitySource.latestAssessment("t1", "agent-2"))
                 .thenReturn(new EvidenceDiversityAssessment(2, 3, 0, 4, 3.0, 4,
-                                                            0, EvidenceDiversityLevel.DIVERSE, List.of()));
+                                                            Set.of(), EvidenceDiversityLevel.DIVERSE, List.of()));
         when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
 
         var result = selectorWithDiversity.select(List.of(m1, m2),
@@ -289,7 +291,7 @@ class SimpleAgentSelectorTest {
 
         when(diversitySource.latestAssessment("t1", "agent-1"))
                 .thenReturn(new EvidenceDiversityAssessment(1, 1, 0, 2, 2.0, 2,
-                                                            0, EvidenceDiversityLevel.DIVERSE, List.of()));
+                                                            Set.of(), EvidenceDiversityLevel.DIVERSE, List.of()));
 
         var selectorWithDiversity = new SimpleAgentSelector(
                 healthMock, trustSourceInstance, diversityInstance,
@@ -318,7 +320,7 @@ class SimpleAgentSelectorTest {
         when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
         when(diversitySource.latestAssessment("t1", "agent-1"))
                 .thenReturn(new EvidenceDiversityAssessment(1, 4, 0, 4, 3.0, 4,
-                                                            0, EvidenceDiversityLevel.DIVERSE, List.of()));
+                                                            Set.of(), EvidenceDiversityLevel.DIVERSE, List.of()));
 
         var selectorWithDiversity = new SimpleAgentSelector(
                 healthMock, trustSourceInstance, diversityInstance,
@@ -343,7 +345,8 @@ class SimpleAgentSelectorTest {
     void actorTypeBonusAddedWhenTwoOrMoreTypes() {
         var diversitySource = mock(DiversityAssessmentSource.class);
         when(diversitySource.latestAssessment("t1", "agent-1"))
-                .thenReturn(new EvidenceDiversityAssessment(2, 3, 0, 3, 2.5, 4, 2,
+                .thenReturn(new EvidenceDiversityAssessment(2, 3, 0, 3, 2.5, 4,
+                        Set.of(ActorType.HUMAN, ActorType.AGENT),
                         EvidenceDiversityLevel.DIVERSE, List.of()));
         when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
         var diversityInstance = (Instance<DiversityAssessmentSource>) mock(Instance.class);
@@ -365,7 +368,8 @@ class SimpleAgentSelectorTest {
     void noActorTypeBonusWithSingleType() {
         var diversitySource = mock(DiversityAssessmentSource.class);
         when(diversitySource.latestAssessment("t1", "agent-1"))
-                .thenReturn(new EvidenceDiversityAssessment(2, 3, 0, 3, 2.5, 4, 1,
+                .thenReturn(new EvidenceDiversityAssessment(2, 3, 0, 3, 2.5, 4,
+                        Set.of(ActorType.AGENT),
                         EvidenceDiversityLevel.DIVERSE, List.of()));
         when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
         var diversityInstance = (Instance<DiversityAssessmentSource>) mock(Instance.class);
@@ -387,7 +391,8 @@ class SimpleAgentSelectorTest {
     void actorTypeBonusAloneWithoutUnitDiversity() {
         var diversitySource = mock(DiversityAssessmentSource.class);
         when(diversitySource.latestAssessment("t1", "agent-1"))
-                .thenReturn(new EvidenceDiversityAssessment(0, 0, 5, 0, 0.0, 0, 2,
+                .thenReturn(new EvidenceDiversityAssessment(0, 0, 5, 0, 0.0, 0,
+                        Set.of(ActorType.HUMAN, ActorType.AGENT),
                         EvidenceDiversityLevel.UNKNOWN, List.of()));
         when(diversitySource.maxObservedDistance("t1")).thenReturn(0);
         var diversityInstance = (Instance<DiversityAssessmentSource>) mock(Instance.class);
@@ -409,7 +414,8 @@ class SimpleAgentSelectorTest {
     void actorTypeDeltaZeroDisablesBonus() {
         var diversitySource = mock(DiversityAssessmentSource.class);
         when(diversitySource.latestAssessment("t1", "agent-1"))
-                .thenReturn(new EvidenceDiversityAssessment(2, 3, 0, 3, 2.5, 4, 3,
+                .thenReturn(new EvidenceDiversityAssessment(2, 3, 0, 3, 2.5, 4,
+                        Set.of(ActorType.HUMAN, ActorType.AGENT, ActorType.SYSTEM),
                         EvidenceDiversityLevel.DIVERSE, List.of()));
         when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
         var diversityInstance = (Instance<DiversityAssessmentSource>) mock(Instance.class);
@@ -424,6 +430,75 @@ class SimpleAgentSelectorTest {
 
         var result = (AgentSelection.Selected) sel.select(List.of(match), SelectionContext.of("t1", "cap-1"));
         assertTrue(result.diversityBonus() <= 0.03);
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void humanAndSystemGetsPartialWeight() {
+        var diversitySource = mock(DiversityAssessmentSource.class);
+        when(diversitySource.latestAssessment("t1", "agent-1"))
+                .thenReturn(new EvidenceDiversityAssessment(0, 0, 5, 0, 0.0, 0,
+                        Set.of(ActorType.HUMAN, ActorType.SYSTEM),
+                        EvidenceDiversityLevel.UNKNOWN, List.of()));
+        when(diversitySource.maxObservedDistance("t1")).thenReturn(0);
+        var diversityInstance = (Instance<DiversityAssessmentSource>) mock(Instance.class);
+        when(diversityInstance.isResolvable()).thenReturn(true);
+        when(diversityInstance.get()).thenReturn(diversitySource);
+
+        var sel = new SimpleAgentSelector(healthMock, trustSourceInstance, diversityInstance,
+                0.0, 0.5, 0.03, 4, 0.02);
+        var match = matchWith("agent-1", "cap-1", new MatchDegree.Exact());
+        when(healthMock.probe(any(), any(), any())).thenReturn(new CapabilityStatus.Ready());
+        when(trustSourceMock.capabilityScore("agent-1", "cap-1")).thenReturn(OptionalDouble.of(0.8));
+
+        var result = (AgentSelection.Selected) sel.select(List.of(match), SelectionContext.of("t1", "cap-1"));
+        assertEquals(0.014, result.diversityBonus(), 0.001);
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void agentAndSystemGetsLowWeight() {
+        var diversitySource = mock(DiversityAssessmentSource.class);
+        when(diversitySource.latestAssessment("t1", "agent-1"))
+                .thenReturn(new EvidenceDiversityAssessment(0, 0, 5, 0, 0.0, 0,
+                        Set.of(ActorType.AGENT, ActorType.SYSTEM),
+                        EvidenceDiversityLevel.UNKNOWN, List.of()));
+        when(diversitySource.maxObservedDistance("t1")).thenReturn(0);
+        var diversityInstance = (Instance<DiversityAssessmentSource>) mock(Instance.class);
+        when(diversityInstance.isResolvable()).thenReturn(true);
+        when(diversityInstance.get()).thenReturn(diversitySource);
+
+        var sel = new SimpleAgentSelector(healthMock, trustSourceInstance, diversityInstance,
+                0.0, 0.5, 0.03, 4, 0.02);
+        var match = matchWith("agent-1", "cap-1", new MatchDegree.Exact());
+        when(healthMock.probe(any(), any(), any())).thenReturn(new CapabilityStatus.Ready());
+        when(trustSourceMock.capabilityScore("agent-1", "cap-1")).thenReturn(OptionalDouble.of(0.8));
+
+        var result = (AgentSelection.Selected) sel.select(List.of(match), SelectionContext.of("t1", "cap-1"));
+        assertEquals(0.006, result.diversityBonus(), 0.001);
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void allThreeTypesUsesHumanAgentWeight() {
+        var diversitySource = mock(DiversityAssessmentSource.class);
+        when(diversitySource.latestAssessment("t1", "agent-1"))
+                .thenReturn(new EvidenceDiversityAssessment(0, 0, 5, 0, 0.0, 0,
+                        Set.of(ActorType.HUMAN, ActorType.AGENT, ActorType.SYSTEM),
+                        EvidenceDiversityLevel.UNKNOWN, List.of()));
+        when(diversitySource.maxObservedDistance("t1")).thenReturn(0);
+        var diversityInstance = (Instance<DiversityAssessmentSource>) mock(Instance.class);
+        when(diversityInstance.isResolvable()).thenReturn(true);
+        when(diversityInstance.get()).thenReturn(diversitySource);
+
+        var sel = new SimpleAgentSelector(healthMock, trustSourceInstance, diversityInstance,
+                0.0, 0.5, 0.03, 4, 0.02);
+        var match = matchWith("agent-1", "cap-1", new MatchDegree.Exact());
+        when(healthMock.probe(any(), any(), any())).thenReturn(new CapabilityStatus.Ready());
+        when(trustSourceMock.capabilityScore("agent-1", "cap-1")).thenReturn(OptionalDouble.of(0.8));
+
+        var result = (AgentSelection.Selected) sel.select(List.of(match), SelectionContext.of("t1", "cap-1"));
+        assertEquals(0.02, result.diversityBonus(), 0.001);
     }
 
     private AgentMatch matchWith(String agentId, String capName, MatchDegree degree) {

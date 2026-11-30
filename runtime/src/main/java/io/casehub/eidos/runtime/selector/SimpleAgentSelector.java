@@ -1,8 +1,18 @@
 package io.casehub.eidos.runtime.selector;
 
-import io.casehub.eidos.api.*;
+import io.casehub.eidos.api.AgentMatch;
+import io.casehub.eidos.api.AgentSelection;
+import io.casehub.eidos.api.AgentSelector;
+import io.casehub.eidos.api.CapabilityHealth;
 import io.casehub.eidos.api.CapabilityHealth.CapabilityStatus;
 import io.casehub.eidos.api.CapabilityHealth.ProbeContext;
+import io.casehub.eidos.api.DiversityAssessmentSource;
+import io.casehub.eidos.api.DiversityBonusAppliedEvent;
+import io.casehub.eidos.api.EvidenceDiversityAssessment;
+import io.casehub.eidos.api.EvidenceDiversityLevel;
+import io.casehub.eidos.api.MatchDegree;
+import io.casehub.eidos.api.SelectionContext;
+import io.casehub.platform.api.identity.ActorType;
 import io.casehub.ledger.api.spi.TrustScoreSource;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
@@ -14,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.OptionalDouble;
+import java.util.Set;
 
 @ApplicationScoped
 public class SimpleAgentSelector implements AgentSelector {
@@ -99,8 +110,8 @@ public class SimpleAgentSelector implements AgentSelector {
         if (best.diversityBonus() > 0.0 && diversitySourceInstance.isResolvable()) {
             var bestAssessment = diversitySourceInstance.get()
                     .latestAssessment(context.tenancyId(), best.match().descriptor().agentId());
-            String actorTypePart = bestAssessment.distinctActorTypeCount() >= 2
-                    ? ", %d actor types".formatted(bestAssessment.distinctActorTypeCount()) : "";
+            String actorTypePart = bestAssessment.actorTypes().size() >= 2
+                    ? ", %d actor types".formatted(bestAssessment.actorTypes().size()) : "";
             reason = "highest trust score + diversity bonus +%.4f (%d units, mean distance %.1f%s) (simple selector)"
                     .formatted(best.diversityBonus(), bestAssessment.distinctUnitCount(),
                             bestAssessment.meanOrgDistance(), actorTypePart);
@@ -207,11 +218,29 @@ public class SimpleAgentSelector implements AgentSelector {
         return baseDelta * breadth * distanceQuality;
     }
 
+
+    private static final double WEIGHT_HUMAN_AGENT  = 1.0;
+    private static final double WEIGHT_HUMAN_SYSTEM = 0.7;
+    private static final double WEIGHT_AGENT_SYSTEM = 0.3;
+
     private double computeActorTypeDiversityComponent(EvidenceDiversityAssessment assessment) {
-        if (actorTypeDelta <= 0.0) return 0.0;
-        if (assessment.distinctActorTypeCount() < 2) return 0.0;
-        return actorTypeDelta;
+        if (actorTypeDelta <= 0.0) {return 0.0;}
+        double w = strongestPairWeight(assessment.actorTypes());
+        if (w <= 0.0) {return 0.0;}
+        return actorTypeDelta * w;
     }
+
+    private static double strongestPairWeight(Set<ActorType> types) {
+        if (types.size() < 2) {return 0.0;}
+        boolean hasHuman  = types.contains(ActorType.HUMAN);
+        boolean hasAgent  = types.contains(ActorType.AGENT);
+        boolean hasSystem = types.contains(ActorType.SYSTEM);
+        if (hasHuman && hasAgent) {return WEIGHT_HUMAN_AGENT;}
+        if (hasHuman && hasSystem) {return WEIGHT_HUMAN_SYSTEM;}
+        if (hasAgent && hasSystem) {return WEIGHT_AGENT_SYSTEM;}
+        return 0.0;
+    }
+
 
     private record ScoredMatch(AgentMatch match, double score, double diversityBonus) {
         double rankingScore() { return score + diversityBonus; }
