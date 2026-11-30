@@ -6,3 +6,4 @@
 | [2026-11-27-mdp01-making-anti-gaming-visible.md](2026-11-27-mdp01-making-anti-gaming-visible.md) | 2026-11-27 | TrustObservabilityCollector SPI — transient signal recording vs persisted credibility queries for anti-gaming dashboard |
 | [2026-11-29-mdp01-rewarding-diverse-evidence.md](2026-11-29-mdp01-rewarding-diverse-evidence.md) | 2026-11-29 | Selection-time diversity bonus for trust scores — graduated formula rewards structurally diverse attestor groups |
 | [2026-11-29-mdp02-catching-the-cartel.md](2026-11-29-mdp02-catching-the-cartel.md) | 2026-11-29 | Coordination detection: ring endorsement, temporal clustering, insular groups — three patterns beyond bilateral pair detection |
+| [2026-11-30-mdp01-closing-the-diversity-loop.md](2026-11-30-mdp01-closing-the-diversity-loop.md) | 2026-11-30 | Wiring CrossUnitEvidenceAssessor into the trust pipeline via cross-repo TrustComputationCallback SPI |
