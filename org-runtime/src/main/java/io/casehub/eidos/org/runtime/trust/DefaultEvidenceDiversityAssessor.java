@@ -13,6 +13,7 @@ import io.casehub.platform.api.identity.ActorType;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,7 +48,7 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
         }
 
         int         sameUnit      = 0, crossUnit = 0, unknown = 0;
-        Set<String> distinctUnits = new java.util.HashSet<>();
+        Set<String> distinctUnits = new HashSet<>();
         Set<ActorType> distinctActorTypes = EnumSet.noneOf(ActorType.class);
         double      distanceSum   = 0.0;
         int         distanceCount = 0;

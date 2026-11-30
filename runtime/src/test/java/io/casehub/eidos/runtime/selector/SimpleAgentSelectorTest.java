@@ -1,9 +1,20 @@
 package io.casehub.eidos.runtime.selector;
 
-import io.casehub.eidos.api.*;
+import io.casehub.eidos.api.AgentCapability;
+import io.casehub.eidos.api.AgentDescriptor;
+import io.casehub.eidos.api.AgentMatch;
+import io.casehub.eidos.api.AgentSelection;
+import io.casehub.eidos.api.CapabilityHealth;
 import io.casehub.eidos.api.CapabilityHealth.CapabilityStatus;
-import io.casehub.platform.api.identity.ActorType;
+import io.casehub.eidos.api.DegradationReason;
+import io.casehub.eidos.api.DiversityAssessmentSource;
+import io.casehub.eidos.api.EvidenceDiversityAssessment;
+import io.casehub.eidos.api.EvidenceDiversityLevel;
+import io.casehub.eidos.api.MatchDegree;
+import io.casehub.eidos.api.ResolvedCapability;
+import io.casehub.eidos.api.SelectionContext;
 import io.casehub.ledger.api.spi.TrustScoreSource;
+import io.casehub.platform.api.identity.ActorType;
 import jakarta.enterprise.inject.Instance;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,7 +23,10 @@ import java.util.List;
 import java.util.OptionalDouble;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
@@ -499,6 +513,14 @@ class SimpleAgentSelectorTest {
 
         var result = (AgentSelection.Selected) sel.select(List.of(match), SelectionContext.of("t1", "cap-1"));
         assertEquals(0.02, result.diversityBonus(), 0.001);
+    }
+
+
+    @Test
+    void actorTypeCardinalityAssumption() {
+        assertEquals(3, ActorType.values().length,
+                     "Weighted pair lookup assumes exactly 3 actor types — if this fails, "
+                     + "review strongestPairWeight and pair-weight constants");
     }
 
     private AgentMatch matchWith(String agentId, String capName, MatchDegree degree) {
