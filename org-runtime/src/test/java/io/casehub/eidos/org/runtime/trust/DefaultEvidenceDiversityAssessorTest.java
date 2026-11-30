@@ -222,4 +222,48 @@ class DefaultEvidenceDiversityAssessorTest {
         var result = assessor.assess("t1", "a1", snapshots);
         assertThat(result.distinctUnitCount()).isEqualTo(3);
     }
+
+    @Test
+    void assess_counts_distinct_actor_types() {
+        var snapshots = List.of(
+                Map.<String, Object>of("org-distance", 2,
+                        "attestor-unit-ids", List.of("eng"),
+                        "attestor-type", "AGENT"),
+                Map.<String, Object>of("org-distance", 3,
+                        "attestor-unit-ids", List.of("sales"),
+                        "attestor-type", "HUMAN"),
+                Map.<String, Object>of("org-distance", 2,
+                        "attestor-unit-ids", List.of("ops"),
+                        "attestor-type", "AGENT"));
+        var result = assessor.assess("t1", "a1", snapshots);
+        assertThat(result.distinctActorTypeCount()).isEqualTo(2);
+    }
+
+    @Test
+    void assess_missing_actor_type_key_gives_zero() {
+        var snapshots = List.of(
+                Map.<String, Object>of("org-distance", 2,
+                        "attestor-unit-ids", List.of("eng")));
+        var result = assessor.assess("t1", "a1", snapshots);
+        assertThat(result.distinctActorTypeCount()).isEqualTo(0);
+    }
+
+    @Test
+    void assess_single_actor_type() {
+        var snapshots = List.of(
+                Map.<String, Object>of("org-distance", 2, "attestor-type", "AGENT"),
+                Map.<String, Object>of("org-distance", 3, "attestor-type", "AGENT"));
+        var result = assessor.assess("t1", "a1", snapshots);
+        assertThat(result.distinctActorTypeCount()).isEqualTo(1);
+    }
+
+    @Test
+    void assess_all_three_actor_types() {
+        var snapshots = List.of(
+                Map.<String, Object>of("org-distance", 2, "attestor-type", "HUMAN"),
+                Map.<String, Object>of("org-distance", 3, "attestor-type", "AGENT"),
+                Map.<String, Object>of("org-distance", 2, "attestor-type", "SYSTEM"));
+        var result = assessor.assess("t1", "a1", snapshots);
+        assertThat(result.distinctActorTypeCount()).isEqualTo(3);
+    }
 }

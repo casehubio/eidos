@@ -78,4 +78,31 @@ class SnapshotExtractionUtilTest {
     void attestor_unit_ids_key_constant() {
         assertThat(SnapshotExtractionUtil.ATTESTOR_UNIT_IDS_KEY).isEqualTo("attestor-unit-ids");
     }
+
+    @Test
+    void extractActorType_present_string() {
+        assertThat(SnapshotExtractionUtil.extractActorType(
+                Map.of("attestor-type", "AGENT"))).isEqualTo("AGENT");
+    }
+
+    @Test
+    void extractActorType_missing_key() {
+        assertThat(SnapshotExtractionUtil.extractActorType(Map.of())).isNull();
+    }
+
+    @Test
+    void extractActorType_non_string_value() {
+        assertThat(SnapshotExtractionUtil.extractActorType(
+                Map.of("attestor-type", 42))).isNull();
+    }
+
+    @Test
+    void extractActorType_null_snapshot() {
+        assertThat(SnapshotExtractionUtil.extractActorType(null)).isNull();
+    }
+
+    @Test
+    void attestor_type_key_constant() {
+        assertThat(SnapshotExtractionUtil.ATTESTOR_TYPE_KEY).isEqualTo("attestor-type");
+    }
 }

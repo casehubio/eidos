@@ -35,5 +35,15 @@ public final class SnapshotExtractionUtil {
     }
 
 
+    public static final String ATTESTOR_TYPE_KEY = "attestor-type";
+
+    public static String extractActorType(Map<String, Object> snapshot) {
+        if (snapshot == null || !snapshot.containsKey(ATTESTOR_TYPE_KEY)) {
+            return null;
+        }
+        Object raw = snapshot.get(ATTESTOR_TYPE_KEY);
+        return raw instanceof String s ? s : null;
+    }
+
     private SnapshotExtractionUtil() {}
 }

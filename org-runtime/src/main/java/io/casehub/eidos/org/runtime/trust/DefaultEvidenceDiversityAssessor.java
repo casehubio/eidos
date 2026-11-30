@@ -46,6 +46,7 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
 
         int         sameUnit      = 0, crossUnit = 0, unknown = 0;
         Set<String> distinctUnits = new HashSet<>();
+        Set<String> distinctActorTypes = new HashSet<>();
         double      distanceSum   = 0.0;
         int         distanceCount = 0;
         int         maxDistance   = 0;
@@ -68,6 +69,11 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
 
             List<String> unitIds = SnapshotExtractionUtil.extractUnitIds(snapshot);
             distinctUnits.addAll(unitIds);
+
+            String actorType = SnapshotExtractionUtil.extractActorType(snapshot);
+            if (actorType != null) {
+                distinctActorTypes.add(actorType);
+            }
         }
 
         double meanOrgDistance = distanceCount > 0 ? distanceSum / distanceCount : 0.0;
@@ -77,7 +83,7 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
         if (sameUnit == 0 && crossUnit == 0) {
             result = new EvidenceDiversityAssessment(0, 0, unknown,
                                                      distinctUnits.size(), meanOrgDistance, maxDistance,
-                                                     0, EvidenceDiversityLevel.UNKNOWN, List.of());
+                                                     distinctActorTypes.size(), EvidenceDiversityLevel.UNKNOWN, List.of());
         } else {
             EvidenceDiversityLevel level = crossUnit >= minCrossUnit
                                            ? EvidenceDiversityLevel.DIVERSE
@@ -92,7 +98,7 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
 
             result = new EvidenceDiversityAssessment(sameUnit, crossUnit, unknown,
                                                      distinctUnits.size(), meanOrgDistance, maxDistance,
-                                                     0, level, warnings);
+                                                     distinctActorTypes.size(), level, warnings);
         }
 
         observabilityCollector.record(new TrustObservabilitySignal.DiversitySignal(
