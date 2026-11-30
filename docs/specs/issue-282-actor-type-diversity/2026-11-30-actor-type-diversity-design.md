@@ -248,11 +248,11 @@ Maximum total bonus at defaults: 0.03 + 0.02 = 0.05
 
 ## Known Limitations
 
-1. **Equal type boundaries:** All actor type distinctions are treated as equally epistemically significant. In practice, HUMAN↔AGENT has stronger epistemic independence than AGENT↔SYSTEM (shared infrastructure/failure modes). Weighted boundaries are deferred — see casehubio/eidos#TBD.
+1. **Equal type boundaries:** All actor type distinctions are treated as equally epistemically significant. In practice, HUMAN↔AGENT has stronger epistemic independence than AGENT↔SYSTEM (shared infrastructure/failure modes). Weighted boundaries are deferred — see casehubio/eidos#284.
 
-2. **Richness only, not evenness:** 50 AI agents + 1 human gives `distinctActorTypeCount = 2`, same as 25 AI + 25 human. With only 3 possible types, evenness measurement is too noisy to be meaningful. Revisit if the type space expands — see casehubio/eidos#TBD.
+2. **Richness only, not evenness:** 50 AI agents + 1 human gives `distinctActorTypeCount = 2`, same as 25 AI + 25 human. With only 3 possible types, evenness measurement is too noisy to be meaningful. Revisit if the type space expands — see casehubio/eidos#285.
 
-3. **DiversityAssessmentSource coupling:** The SPI stores the renamed `EvidenceDiversityAssessment` record. Future diversity dimensions that don't fit this record's structure would require SPI evolution — see casehubio/eidos#TBD.
+3. **DiversityAssessmentSource coupling:** The SPI stores the renamed `EvidenceDiversityAssessment` record. Future diversity dimensions that don't fit this record's structure would require SPI evolution — see casehubio/eidos#286.
 
 ## Testing Strategy
 
