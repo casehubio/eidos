@@ -1,5 +1,6 @@
 package io.casehub.eidos.org.runtime.trust;
 
+import io.casehub.platform.api.identity.ActorType;
 import org.junit.jupiter.api.Test;
 import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,9 +81,27 @@ class SnapshotExtractionUtilTest {
     }
 
     @Test
-    void extractActorType_present_string() {
+    void extractActorType_valid_human() {
         assertThat(SnapshotExtractionUtil.extractActorType(
-                Map.of("attestor-type", "AGENT"))).isEqualTo("AGENT");
+                Map.of("attestor-type", "HUMAN"))).isEqualTo(ActorType.HUMAN);
+    }
+
+    @Test
+    void extractActorType_valid_agent() {
+        assertThat(SnapshotExtractionUtil.extractActorType(
+                Map.of("attestor-type", "AGENT"))).isEqualTo(ActorType.AGENT);
+    }
+
+    @Test
+    void extractActorType_valid_system() {
+        assertThat(SnapshotExtractionUtil.extractActorType(
+                Map.of("attestor-type", "SYSTEM"))).isEqualTo(ActorType.SYSTEM);
+    }
+
+    @Test
+    void extractActorType_unrecognised_string() {
+        assertThat(SnapshotExtractionUtil.extractActorType(
+                Map.of("attestor-type", "UNKNOWN_TYPE"))).isNull();
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.casehub.eidos.org.runtime.trust;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Set;
 import io.casehub.eidos.api.EvidenceDiversityAssessment;
 import io.casehub.eidos.api.EvidenceDiversityAssessor;
 import io.casehub.eidos.api.DiversityAssessmentSource;
@@ -37,7 +38,7 @@ class DiversityAssessmentTrustCallbackTest {
     void callsAssessorAndRecordsResult() throws Exception {
         var assessment = new EvidenceDiversityAssessment(
                 1, 2, 0, 3, 2.5, 3,
-                0, EvidenceDiversityLevel.DIVERSE, List.of());
+                Set.of(), EvidenceDiversityLevel.DIVERSE, List.of());
         when(assessor.assess(eq("tenant-1"), eq("agent-1"), any())).thenReturn(assessment);
 
         var entry = ledgerEntry("agent-1", "tenant-1");

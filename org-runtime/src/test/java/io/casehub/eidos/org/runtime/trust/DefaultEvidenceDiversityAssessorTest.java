@@ -1,5 +1,6 @@
 package io.casehub.eidos.org.runtime.trust;
 
+import io.casehub.platform.api.identity.ActorType;
 import io.casehub.eidos.api.AgentObservabilitySnapshot;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
 import io.casehub.eidos.api.TrustObservabilityCollector;
@@ -236,7 +237,7 @@ class DefaultEvidenceDiversityAssessorTest {
                         "attestor-unit-ids", List.of("ops"),
                         "attestor-type", "AGENT"));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.distinctActorTypeCount()).isEqualTo(2);
+        assertThat(result.actorTypes()).containsExactlyInAnyOrder(ActorType.AGENT, ActorType.HUMAN);
     }
 
     @Test
@@ -245,7 +246,7 @@ class DefaultEvidenceDiversityAssessorTest {
                 Map.<String, Object>of("org-distance", 2,
                         "attestor-unit-ids", List.of("eng")));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.distinctActorTypeCount()).isEqualTo(0);
+        assertThat(result.actorTypes()).isEmpty();
     }
 
     @Test
@@ -254,7 +255,7 @@ class DefaultEvidenceDiversityAssessorTest {
                 Map.<String, Object>of("org-distance", 2, "attestor-type", "AGENT"),
                 Map.<String, Object>of("org-distance", 3, "attestor-type", "AGENT"));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.distinctActorTypeCount()).isEqualTo(1);
+        assertThat(result.actorTypes()).containsExactly(ActorType.AGENT);
     }
 
     @Test
@@ -264,6 +265,6 @@ class DefaultEvidenceDiversityAssessorTest {
                 Map.<String, Object>of("org-distance", 3, "attestor-type", "AGENT"),
                 Map.<String, Object>of("org-distance", 2, "attestor-type", "SYSTEM"));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.distinctActorTypeCount()).isEqualTo(3);
+        assertThat(result.actorTypes()).containsExactlyInAnyOrder(ActorType.HUMAN, ActorType.AGENT, ActorType.SYSTEM);
     }
 }

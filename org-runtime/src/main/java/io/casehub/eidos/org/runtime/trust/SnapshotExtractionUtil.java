@@ -1,5 +1,7 @@
 package io.casehub.eidos.org.runtime.trust;
 
+import io.casehub.platform.api.identity.ActorType;
+
 import java.util.List;
 import java.util.Map;
 
@@ -37,12 +39,19 @@ public final class SnapshotExtractionUtil {
 
     public static final String ATTESTOR_TYPE_KEY = "attestor-type";
 
-    public static String extractActorType(Map<String, Object> snapshot) {
+    public static ActorType extractActorType(Map<String, Object> snapshot) {
         if (snapshot == null || !snapshot.containsKey(ATTESTOR_TYPE_KEY)) {
             return null;
         }
         Object raw = snapshot.get(ATTESTOR_TYPE_KEY);
-        return raw instanceof String s ? s : null;
+        if (!(raw instanceof String s)) {
+            return null;
+        }
+        try {
+            return ActorType.valueOf(s);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private SnapshotExtractionUtil() {}
