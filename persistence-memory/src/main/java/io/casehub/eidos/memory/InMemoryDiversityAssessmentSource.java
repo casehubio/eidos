@@ -1,6 +1,6 @@
 package io.casehub.eidos.memory;
 
-import io.casehub.eidos.api.CrossUnitEvidenceAssessment;
+import io.casehub.eidos.api.EvidenceDiversityAssessment;
 import io.casehub.eidos.api.DiversityAssessmentSource;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -18,18 +18,18 @@ public class InMemoryDiversityAssessmentSource implements DiversityAssessmentSou
 
     @Override
     public void record(String tenancyId, String agentId,
-                       CrossUnitEvidenceAssessment assessment) {
+                       EvidenceDiversityAssessment assessment) {
         var data = store.computeIfAbsent(tenancyId, k -> new TenancyData());
         data.assessments.put(agentId, assessment);
         data.maxDistance.accumulateAndGet(assessment.maxOrgDistance(), Math::max);
     }
 
     @Override
-    public CrossUnitEvidenceAssessment latestAssessment(String tenancyId, String agentId) {
+    public EvidenceDiversityAssessment latestAssessment(String tenancyId, String agentId) {
         var data = store.get(tenancyId);
-        if (data == null) return CrossUnitEvidenceAssessment.UNKNOWN;
+        if (data == null) return EvidenceDiversityAssessment.UNKNOWN;
         var assessment = data.assessments.get(agentId);
-        return assessment != null ? assessment : CrossUnitEvidenceAssessment.UNKNOWN;
+        return assessment != null ? assessment : EvidenceDiversityAssessment.UNKNOWN;
     }
 
     @Override
@@ -39,8 +39,8 @@ public class InMemoryDiversityAssessmentSource implements DiversityAssessmentSou
     }
 
     private static class TenancyData {
-        final ConcurrentHashMap<String, CrossUnitEvidenceAssessment> assessments =
+        final ConcurrentHashMap<String, EvidenceDiversityAssessment> assessments =
                 new ConcurrentHashMap<>();
-        final AtomicInteger maxDistance = new AtomicInteger(0);
+        final AtomicInteger                                          maxDistance = new AtomicInteger(0);
     }
 }

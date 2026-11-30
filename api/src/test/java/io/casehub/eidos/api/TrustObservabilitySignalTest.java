@@ -102,20 +102,20 @@ class TrustObservabilitySignalTest {
 
     @Test
     void diversitySignalWrapsAssessment() {
-        var assessment = new CrossUnitEvidenceAssessment(3, 2, 1, 0, 0.0, 0,
-                EvidenceDiversityLevel.DIVERSE, List.of());
+        var assessment = new EvidenceDiversityAssessment(3, 2, 1, 0, 0.0, 0,
+                                                         EvidenceDiversityLevel.DIVERSE, List.of());
         var signal = new TrustObservabilitySignal.DiversitySignal(
                 "tenant-1", "agent-1", Instant.now(), assessment);
         assertEquals("tenant-1", signal.tenancyId());
         assertEquals("agent-1", signal.scoredAgentId());
         assertSame(assessment, signal.assessment());
-        assertEquals(EvidenceDiversityLevel.DIVERSE, signal.assessment().level());
+        assertEquals(EvidenceDiversityLevel.DIVERSE, signal.assessment().unitDiversityLevel());
     }
 
     @Test
     void diversitySignalRejectsNullTenancyId() {
-        var assessment = new CrossUnitEvidenceAssessment(1, 1, 0, 0, 0.0, 0,
-                EvidenceDiversityLevel.DIVERSE, List.of());
+        var assessment = new EvidenceDiversityAssessment(1, 1, 0, 0, 0.0, 0,
+                                                         EvidenceDiversityLevel.DIVERSE, List.of());
         assertThrows(NullPointerException.class, () ->
                 new TrustObservabilitySignal.DiversitySignal(
                         null, "agent-1", Instant.now(), assessment));
@@ -130,8 +130,8 @@ class TrustObservabilitySignalTest {
 
     @Test
     void diversitySignalRejectsNullOccurredAt() {
-        var assessment = new CrossUnitEvidenceAssessment(1, 1, 0, 0, 0.0, 0,
-                EvidenceDiversityLevel.DIVERSE, List.of());
+        var assessment = new EvidenceDiversityAssessment(1, 1, 0, 0, 0.0, 0,
+                                                         EvidenceDiversityLevel.DIVERSE, List.of());
         assertThrows(NullPointerException.class, () ->
                 new TrustObservabilitySignal.DiversitySignal(
                         "tenant-1", "agent-1", null, assessment));

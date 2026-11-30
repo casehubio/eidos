@@ -5,7 +5,7 @@
 
 ## Summary
 
-Add a `CrossUnitEvidenceAssessor` SPI to `eidos-org-api` that evaluates whether a trust score's evidence pool includes sufficient cross-unit attestations. Trust scores computed entirely from same-unit attestations lack independent validation — they may be statistically confident but systematically biased. The assessor returns a typed `CrossUnitEvidenceAssessment` alongside the trust score so consumers (engine dispatch) can factor evidence diversity into routing decisions.
+Add a `CrossUnitEvidenceAssessor` SPI to `eidos-org-api` that evaluates whether a trust score's evidence pool includes sufficient cross-unit attestations. Trust scores computed entirely from same-unit attestations lack independent validation — they may be statistically confident but systematically biased. The assessor returns a typed `EvidenceDiversityAssessment` alongside the trust score so consumers (engine dispatch) can factor evidence diversity into routing decisions.
 
 ## Motivation
 
@@ -213,7 +213,7 @@ The assessment is per-capability: the engine calls `assess()` with the attestati
 
 ### Unit Tests (pure Java, no CDI)
 
-- `CrossUnitEvidenceAssessmentTest` — compact constructor validates non-negative counts, warnings immutable
+- `EvidenceDiversityAssessmentTest` — compact constructor validates non-negative counts, warnings immutable
 - `OrgDistanceUtilTest` — extractDistance: null snapshot → -1, missing key → -1, non-Number → -1, valid distance → value
 - `DefaultCrossUnitEvidenceAssessorTest`:
   - Empty/null snapshots → UNKNOWN
@@ -236,7 +236,7 @@ The assessment is per-capability: the engine calls `assess()` with the attestati
 
 **In scope:**
 - `CrossUnitEvidenceAssessor` SPI in `eidos-org-api`
-- `CrossUnitEvidenceAssessment` record and `EvidenceDiversityLevel` enum in `eidos-org-api`
+- `EvidenceDiversityAssessment` record and `EvidenceDiversityLevel` enum in `eidos-org-api`
 - `DefaultCrossUnitEvidenceAssessor` in `eidos-org-runtime`
 - `NoOpCrossUnitEvidenceAssessor` `@DefaultBean` in `eidos-runtime`
 - `OrgDistanceUtil` shared utility in `eidos-org-runtime`

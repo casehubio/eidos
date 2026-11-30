@@ -7,7 +7,7 @@ public record DiversityBonusAppliedEvent(
         String agentId,
         double trustScore,
         double diversityBonus,
-        CrossUnitEvidenceAssessment assessment
+        EvidenceDiversityAssessment assessment
 ) {
     public DiversityBonusAppliedEvent {
         Objects.requireNonNull(tenancyId, "tenancyId");

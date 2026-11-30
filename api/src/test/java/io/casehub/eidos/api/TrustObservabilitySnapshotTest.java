@@ -22,7 +22,7 @@ class TrustObservabilitySnapshotTest {
     @Test
     void agentSnapshotStoresFields() {
         var dist = Map.of(EvidenceDiversityLevel.DIVERSE, 5L,
-                EvidenceDiversityLevel.HOMOGENEOUS, 2L);
+                          EvidenceDiversityLevel.HOMOGENEOUS, 2L);
         var snap = new AgentObservabilitySnapshot(10, 3, 0.65, 7, dist);
         assertEquals(10, snap.independenceComputationCount());
         assertEquals(3, snap.independenceCapActivations());

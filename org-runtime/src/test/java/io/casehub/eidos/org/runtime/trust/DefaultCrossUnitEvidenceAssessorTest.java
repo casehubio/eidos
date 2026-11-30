@@ -28,13 +28,13 @@ class DefaultCrossUnitEvidenceAssessorTest {
     @Test
     void null_snapshots_returns_unknown() {
         var result = assessor.assess("t1", "a1", null);
-        assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.UNKNOWN);
+        assertThat(result.unitDiversityLevel()).isEqualTo(EvidenceDiversityLevel.UNKNOWN);
     }
 
     @Test
     void empty_snapshots_returns_unknown() {
         var result = assessor.assess("t1", "a1", List.of());
-        assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.UNKNOWN);
+        assertThat(result.unitDiversityLevel()).isEqualTo(EvidenceDiversityLevel.UNKNOWN);
     }
 
     @Test
@@ -44,7 +44,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
                 Map.<String, Object>of("org-distance", 1),
                 Map.<String, Object>of("org-distance", 1));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.HOMOGENEOUS);
+        assertThat(result.unitDiversityLevel()).isEqualTo(EvidenceDiversityLevel.HOMOGENEOUS);
         assertThat(result.sameUnitCount()).isEqualTo(3);
         assertThat(result.crossUnitCount()).isEqualTo(0);
         assertThat(result.warnings()).hasSize(1);
@@ -57,7 +57,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
                 Map.<String, Object>of("org-distance", 2),
                 Map.<String, Object>of("org-distance", 3));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
+        assertThat(result.unitDiversityLevel()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
         assertThat(result.sameUnitCount()).isEqualTo(1);
         assertThat(result.crossUnitCount()).isEqualTo(2);
         assertThat(result.warnings()).isEmpty();
@@ -70,7 +70,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
                 Map.<String, Object>of("org-distance", 1),
                 Map.<String, Object>of("org-distance", 2));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.HOMOGENEOUS);
+        assertThat(result.unitDiversityLevel()).isEqualTo(EvidenceDiversityLevel.HOMOGENEOUS);
         assertThat(result.crossUnitCount()).isEqualTo(1);
     }
 
@@ -80,7 +80,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
                 Map.<String, Object>of("other-key", "value"),
                 Map.<String, Object>of("other-key", "value"));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.UNKNOWN);
+        assertThat(result.unitDiversityLevel()).isEqualTo(EvidenceDiversityLevel.UNKNOWN);
         assertThat(result.unknownCount()).isEqualTo(2);
     }
 
@@ -92,7 +92,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
                 Map.<String, Object>of("org-distance", 3),
                 Map.<String, Object>of("other-key", "value"));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
+        assertThat(result.unitDiversityLevel()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
         assertThat(result.unknownCount()).isEqualTo(1);
         assertThat(result.crossUnitCount()).isEqualTo(2);
     }
@@ -105,7 +105,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
         snapshots.add(Map.of("org-distance", 2));
         snapshots.add(Map.of("org-distance", 3));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
+        assertThat(result.unitDiversityLevel()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
         assertThat(result.unknownCount()).isEqualTo(1);
     }
 
@@ -116,7 +116,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
                 Map.<String, Object>of("org-distance", 1),
                 Map.<String, Object>of("org-distance", 2));
         var result = assessor1.assess("t1", "a1", snapshots);
-        assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
+        assertThat(result.unitDiversityLevel()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
     }
 
     @Test
@@ -144,7 +144,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
                 Map.<String, Object>of("org-distance", 2),
                 Map.<String, Object>of("org-distance", 3));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.level()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
+        assertThat(result.unitDiversityLevel()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
         assertThat(result.sameUnitCount()).isEqualTo(0);
     }
 
@@ -171,7 +171,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
         var signal = (TrustObservabilitySignal.DiversitySignal) signals.getFirst();
         assertThat(signal.tenancyId()).isEqualTo("tenant-1");
         assertThat(signal.scoredAgentId()).isEqualTo("agent-1");
-        assertThat(signal.assessment().level()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
+        assertThat(signal.assessment().unitDiversityLevel()).isEqualTo(EvidenceDiversityLevel.DIVERSE);
     }
 
     @Test

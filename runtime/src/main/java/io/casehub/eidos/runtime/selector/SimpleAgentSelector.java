@@ -178,7 +178,7 @@ public class SimpleAgentSelector implements AgentSelector {
         }
         var source = diversitySourceInstance.get();
         var assessment = source.latestAssessment(tenancyId, agentId);
-        if (assessment.level() == EvidenceDiversityLevel.UNKNOWN
+        if (assessment.unitDiversityLevel() == EvidenceDiversityLevel.UNKNOWN
                 || assessment.distinctUnitCount() == 0) {
             return 0.0;
         }

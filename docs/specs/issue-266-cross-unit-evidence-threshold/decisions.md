@@ -1,6 +1,6 @@
 ## D1: Architectural approach — standalone eidos SPI with snapshot input
 
-**Choice:** New `CrossUnitEvidenceAssessor` SPI in `eidos-org-api` taking `List<Map<String, Object>>` (attestation relevance snapshots). Returns `CrossUnitEvidenceAssessment` record. Implementation in `org-runtime`. `@DefaultBean` NoOp returns UNKNOWN. Engine calls it after trust computation.
+**Choice:** New `CrossUnitEvidenceAssessor` SPI in `eidos-org-api` taking `List<Map<String, Object>>` (attestation relevance snapshots). Returns `EvidenceDiversityAssessment` record. Implementation in `org-runtime`. `@DefaultBean` NoOp returns UNKNOWN. Engine calls it after trust computation.
 **Alternatives:**
 - Extend `RelevanceComposer` with metadata channel — too invasive, changes ledger SPI and conflates per-attestation weighting with batch-level metadata
 - Score-level annotation via ledger SPI — most invasive, changes ledger-api/core/persistence for a signal needed only at dispatch time

@@ -40,9 +40,9 @@ SELECTION PATH (agent selection time — runtime):
 The record has evolved beyond cross-unit metrics to encompass evidence diversity generally. Pre-release is the cheapest time to fix naming before API versioning debt accumulates.
 
 **Type renames:**
-- `CrossUnitEvidenceAssessment` → `EvidenceDiversityAssessment` (api/)
+- `EvidenceDiversityAssessment` → `EvidenceDiversityAssessment` (api/)
 - `CrossUnitEvidenceAssessor` → `EvidenceDiversityAssessor` (api/)
-- `CrossUnitEvidenceAssessmentTest` → `EvidenceDiversityAssessmentTest` (api/)
+- `EvidenceDiversityAssessmentTest` → `EvidenceDiversityAssessmentTest` (api/)
 - `DefaultCrossUnitEvidenceAssessor` → `DefaultEvidenceDiversityAssessor` (org-runtime/)
 - `DefaultCrossUnitEvidenceAssessorTest` → `DefaultEvidenceDiversityAssessorTest` (org-runtime/)
 - `NoOpCrossUnitEvidenceAssessor` → `NoOpEvidenceDiversityAssessor` (eidos-core/)
@@ -65,7 +65,7 @@ The record has evolved beyond cross-unit metrics to encompass evidence diversity
 
 **Module:** `api`
 
-Add `distinctActorTypeCount` field and rename `level` → `unitDiversityLevel`:
+Add `distinctActorTypeCount` field and rename `level` → `EvidenceDiversityLevel`:
 
 ```java
 public record EvidenceDiversityAssessment(

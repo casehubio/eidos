@@ -1,6 +1,6 @@
 package io.casehub.eidos.memory;
 
-import io.casehub.eidos.api.CrossUnitEvidenceAssessment;
+import io.casehub.eidos.api.EvidenceDiversityAssessment;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
 import org.junit.jupiter.api.Test;
 
@@ -13,8 +13,8 @@ class InMemoryDiversityAssessmentSourceTest {
     @Test
     void record_and_retrieve_latest_assessment() {
         var source = new InMemoryDiversityAssessmentSource();
-        var assessment = new CrossUnitEvidenceAssessment(3, 2, 0, 3, 2.0, 3,
-                EvidenceDiversityLevel.DIVERSE, List.of());
+        var assessment = new EvidenceDiversityAssessment(3, 2, 0, 3, 2.0, 3,
+                                                         EvidenceDiversityLevel.DIVERSE, List.of());
         source.record("t1", "agent-1", assessment);
         assertThat(source.latestAssessment("t1", "agent-1")).isEqualTo(assessment);
     }
@@ -23,30 +23,30 @@ class InMemoryDiversityAssessmentSourceTest {
     void no_data_returns_unknown() {
         var source = new InMemoryDiversityAssessmentSource();
         assertThat(source.latestAssessment("t1", "agent-1"))
-                .isEqualTo(CrossUnitEvidenceAssessment.UNKNOWN);
+                .isEqualTo(EvidenceDiversityAssessment.UNKNOWN);
     }
 
     @Test
     void per_tenancy_isolation() {
         var source = new InMemoryDiversityAssessmentSource();
-        var a1 = new CrossUnitEvidenceAssessment(3, 2, 0, 3, 2.0, 3,
-                EvidenceDiversityLevel.DIVERSE, List.of());
+        var a1 = new EvidenceDiversityAssessment(3, 2, 0, 3, 2.0, 3,
+                                                 EvidenceDiversityLevel.DIVERSE, List.of());
         source.record("t1", "agent-1", a1);
         assertThat(source.latestAssessment("t2", "agent-1"))
-                .isEqualTo(CrossUnitEvidenceAssessment.UNKNOWN);
+                .isEqualTo(EvidenceDiversityAssessment.UNKNOWN);
     }
 
     @Test
     void maxObservedDistance_tracks_running_max() {
         var source = new InMemoryDiversityAssessmentSource();
         source.record("t1", "agent-1",
-                new CrossUnitEvidenceAssessment(2, 1, 0, 2, 1.5, 2,
-                        EvidenceDiversityLevel.HOMOGENEOUS, List.of()));
+                new EvidenceDiversityAssessment(2, 1, 0, 2, 1.5, 2,
+                                                EvidenceDiversityLevel.HOMOGENEOUS, List.of()));
         assertThat(source.maxObservedDistance("t1")).isEqualTo(2);
 
         source.record("t1", "agent-2",
-                new CrossUnitEvidenceAssessment(1, 3, 0, 4, 3.0, 5,
-                        EvidenceDiversityLevel.DIVERSE, List.of()));
+                new EvidenceDiversityAssessment(1, 3, 0, 4, 3.0, 5,
+                                                EvidenceDiversityLevel.DIVERSE, List.of()));
         assertThat(source.maxObservedDistance("t1")).isEqualTo(5);
     }
 
@@ -59,10 +59,10 @@ class InMemoryDiversityAssessmentSourceTest {
     @Test
     void latest_overwrites_previous() {
         var source = new InMemoryDiversityAssessmentSource();
-        var first = new CrossUnitEvidenceAssessment(3, 1, 0, 2, 1.5, 2,
-                EvidenceDiversityLevel.HOMOGENEOUS, List.of());
-        var second = new CrossUnitEvidenceAssessment(2, 3, 0, 4, 3.0, 4,
-                EvidenceDiversityLevel.DIVERSE, List.of());
+        var first = new EvidenceDiversityAssessment(3, 1, 0, 2, 1.5, 2,
+                                                    EvidenceDiversityLevel.HOMOGENEOUS, List.of());
+        var second = new EvidenceDiversityAssessment(2, 3, 0, 4, 3.0, 4,
+                                                     EvidenceDiversityLevel.DIVERSE, List.of());
         source.record("t1", "agent-1", first);
         source.record("t1", "agent-1", second);
         assertThat(source.latestAssessment("t1", "agent-1")).isEqualTo(second);
@@ -72,11 +72,11 @@ class InMemoryDiversityAssessmentSourceTest {
     void maxObservedDistance_does_not_decrease() {
         var source = new InMemoryDiversityAssessmentSource();
         source.record("t1", "agent-1",
-                new CrossUnitEvidenceAssessment(1, 3, 0, 3, 3.0, 5,
-                        EvidenceDiversityLevel.DIVERSE, List.of()));
+                new EvidenceDiversityAssessment(1, 3, 0, 3, 3.0, 5,
+                                                EvidenceDiversityLevel.DIVERSE, List.of()));
         source.record("t1", "agent-1",
-                new CrossUnitEvidenceAssessment(2, 2, 0, 2, 1.5, 2,
-                        EvidenceDiversityLevel.DIVERSE, List.of()));
+                new EvidenceDiversityAssessment(2, 2, 0, 2, 1.5, 2,
+                                                EvidenceDiversityLevel.DIVERSE, List.of()));
         assertThat(source.maxObservedDistance("t1")).isEqualTo(5);
     }
 }

@@ -33,7 +33,7 @@ public sealed interface TrustObservabilitySignal {
     }
 
     record DiversitySignal(String tenancyId, String scoredAgentId,
-            Instant occurredAt, CrossUnitEvidenceAssessment assessment)
+            Instant occurredAt, EvidenceDiversityAssessment assessment)
             implements TrustObservabilitySignal {
 
         public DiversitySignal {

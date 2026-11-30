@@ -462,7 +462,7 @@ This wiring is a cross-repo concern (engine/ledger). It is NOT in scope for this
 ## Scope
 
 **In scope:**
-- `CrossUnitEvidenceAssessment` enrichment (distinctUnitCount, meanOrgDistance, maxOrgDistance)
+- `EvidenceDiversityAssessment` enrichment (distinctUnitCount, meanOrgDistance, maxOrgDistance)
 - `OrgDistanceUtil` new methods (extractUnitIds, ATTESTOR_UNIT_IDS_KEY)
 - `OrgDistanceAttestationEnricher` writes `attestor-unit-ids`
 - `DefaultCrossUnitEvidenceAssessor` revised algorithm

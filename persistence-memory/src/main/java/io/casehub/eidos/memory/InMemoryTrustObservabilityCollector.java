@@ -38,7 +38,7 @@ public class InMemoryTrustObservabilityCollector implements TrustObservabilityCo
             case TrustObservabilitySignal.DiversitySignal s -> {
                 acc.diversityCount.incrementAndGet();
                 acc.diversityCounts
-                        .computeIfAbsent(s.assessment().level(), k -> new AtomicLong())
+                        .computeIfAbsent(s.assessment().unitDiversityLevel(), k -> new AtomicLong())
                         .incrementAndGet();
             }
         }
@@ -50,9 +50,9 @@ public class InMemoryTrustObservabilityCollector implements TrustObservabilityCo
         if (tenancyMap == null) return TrustObservabilitySnapshot.EMPTY;
 
         long totalIndependence = 0, totalCap = 0, totalDiversity = 0;
-        double totalWeightedShare = 0.0;
-        Map<EvidenceDiversityLevel, Long> totalDiversityDist = new EnumMap<>(EvidenceDiversityLevel.class);
-        Map<String, AgentObservabilitySnapshot> perAgent = new LinkedHashMap<>();
+        double                                  totalWeightedShare = 0.0;
+        Map<EvidenceDiversityLevel, Long>       totalDiversityDist = new EnumMap<>(EvidenceDiversityLevel.class);
+        Map<String, AgentObservabilitySnapshot> perAgent           = new LinkedHashMap<>();
 
         for (var entry : tenancyMap.entrySet()) {
             var agentSnap = buildAgentSnapshot(entry.getValue());
@@ -104,7 +104,7 @@ public class InMemoryTrustObservabilityCollector implements TrustObservabilityCo
         final AtomicLong independenceCount = new AtomicLong();
         final AtomicLong capActivations = new AtomicLong();
         final DoubleAdder sameUnitShareSum = new DoubleAdder();
-        final AtomicLong diversityCount = new AtomicLong();
+        final AtomicLong                                            diversityCount  = new AtomicLong();
         final ConcurrentHashMap<EvidenceDiversityLevel, AtomicLong> diversityCounts = new ConcurrentHashMap<>();
     }
 }

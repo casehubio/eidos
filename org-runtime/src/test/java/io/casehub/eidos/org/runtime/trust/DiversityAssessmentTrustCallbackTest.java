@@ -1,7 +1,7 @@
 package io.casehub.eidos.org.runtime.trust;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.casehub.eidos.api.CrossUnitEvidenceAssessment;
+import io.casehub.eidos.api.EvidenceDiversityAssessment;
 import io.casehub.eidos.api.CrossUnitEvidenceAssessor;
 import io.casehub.eidos.api.DiversityAssessmentSource;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
@@ -35,7 +35,7 @@ class DiversityAssessmentTrustCallbackTest {
 
     @Test
     void callsAssessorAndRecordsResult() throws Exception {
-        var assessment = new CrossUnitEvidenceAssessment(
+        var assessment = new EvidenceDiversityAssessment(
                 1, 2, 0, 3, 2.5, 3,
                 EvidenceDiversityLevel.DIVERSE, List.of());
         when(assessor.assess(eq("tenant-1"), eq("agent-1"), any())).thenReturn(assessment);
@@ -52,7 +52,7 @@ class DiversityAssessmentTrustCallbackTest {
 
     @Test
     void parsesMultipleSnapshots() throws Exception {
-        var assessment = CrossUnitEvidenceAssessment.UNKNOWN;
+        var assessment = EvidenceDiversityAssessment.UNKNOWN;
         when(assessor.assess(any(), any(), any())).thenReturn(assessment);
 
         var entry = ledgerEntry("agent-1", "tenant-1");
@@ -74,7 +74,7 @@ class DiversityAssessmentTrustCallbackTest {
 
     @Test
     void skipsAttestationsWithNullSnapshot() throws Exception {
-        var assessment = CrossUnitEvidenceAssessment.UNKNOWN;
+        var assessment = EvidenceDiversityAssessment.UNKNOWN;
         when(assessor.assess(any(), any(), any())).thenReturn(assessment);
 
         var entry = ledgerEntry("agent-1", "tenant-1");
@@ -113,7 +113,7 @@ class DiversityAssessmentTrustCallbackTest {
 
     @Test
     void usesTenancyIdFromFirstDecision() throws Exception {
-        var assessment = CrossUnitEvidenceAssessment.UNKNOWN;
+        var assessment = EvidenceDiversityAssessment.UNKNOWN;
         when(assessor.assess(any(), any(), any())).thenReturn(assessment);
 
         var entry1 = ledgerEntry("agent-1", "tenant-a");

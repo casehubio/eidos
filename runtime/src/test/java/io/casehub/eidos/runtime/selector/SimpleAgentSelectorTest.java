@@ -225,9 +225,9 @@ class SimpleAgentSelectorTest {
                 .thenReturn(OptionalDouble.of(0.70));
 
         when(diversitySource.latestAssessment("t1", "agent-1"))
-                .thenReturn(CrossUnitEvidenceAssessment.UNKNOWN);
+                .thenReturn(EvidenceDiversityAssessment.UNKNOWN);
         when(diversitySource.latestAssessment("t1", "agent-2"))
-                .thenReturn(new CrossUnitEvidenceAssessment(2, 3, 0, 4, 3.0, 4,
+                .thenReturn(new EvidenceDiversityAssessment(2, 3, 0, 4, 3.0, 4,
                                                             EvidenceDiversityLevel.DIVERSE, List.of()));
         when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
 
@@ -260,7 +260,7 @@ class SimpleAgentSelectorTest {
         when(diversityInstance.isResolvable()).thenReturn(true);
         when(diversityInstance.get()).thenReturn(diversitySource);
         when(diversitySource.latestAssessment(any(), any()))
-                .thenReturn(CrossUnitEvidenceAssessment.UNKNOWN);
+                .thenReturn(EvidenceDiversityAssessment.UNKNOWN);
 
         var selectorWithDiversity = new SimpleAgentSelector(
                 healthMock, trustSourceInstance, diversityInstance,
@@ -288,7 +288,7 @@ class SimpleAgentSelectorTest {
         when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
 
         when(diversitySource.latestAssessment("t1", "agent-1"))
-                .thenReturn(new CrossUnitEvidenceAssessment(1, 1, 0, 2, 2.0, 2,
+                .thenReturn(new EvidenceDiversityAssessment(1, 1, 0, 2, 2.0, 2,
                                                             EvidenceDiversityLevel.DIVERSE, List.of()));
 
         var selectorWithDiversity = new SimpleAgentSelector(
@@ -317,7 +317,7 @@ class SimpleAgentSelectorTest {
         when(diversityInstance.get()).thenReturn(diversitySource);
         when(diversitySource.maxObservedDistance("t1")).thenReturn(4);
         when(diversitySource.latestAssessment("t1", "agent-1"))
-                .thenReturn(new CrossUnitEvidenceAssessment(1, 4, 0, 4, 3.0, 4,
+                .thenReturn(new EvidenceDiversityAssessment(1, 4, 0, 4, 3.0, 4,
                                                             EvidenceDiversityLevel.DIVERSE, List.of()));
 
         var selectorWithDiversity = new SimpleAgentSelector(

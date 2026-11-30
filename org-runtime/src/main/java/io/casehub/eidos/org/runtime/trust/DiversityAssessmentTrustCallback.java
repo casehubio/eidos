@@ -2,7 +2,7 @@ package io.casehub.eidos.org.runtime.trust;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.casehub.eidos.api.CrossUnitEvidenceAssessment;
+import io.casehub.eidos.api.EvidenceDiversityAssessment;
 import io.casehub.eidos.api.CrossUnitEvidenceAssessor;
 import io.casehub.eidos.api.DiversityAssessmentSource;
 import io.casehub.ledger.api.model.LedgerAttestation;
@@ -66,7 +66,7 @@ public class DiversityAssessmentTrustCallback implements TrustComputationCallbac
             return;
         }
 
-        CrossUnitEvidenceAssessment assessment = assessor.assess(tenancyId, actorId, snapshots);
+        EvidenceDiversityAssessment assessment = assessor.assess(tenancyId, actorId, snapshots);
         source.record(tenancyId, actorId, assessment);
     }
 }

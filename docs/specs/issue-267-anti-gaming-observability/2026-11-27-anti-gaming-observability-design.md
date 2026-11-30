@@ -45,9 +45,9 @@ Recorded by `DefaultCrossUnitEvidenceAssessor` after `assess()`.
 | `tenancyId` | `String` | From caller context (new SPI parameter) |
 | `scoredAgentId` | `String` | From caller context (new SPI parameter) |
 | `occurredAt` | `Instant` | `Instant.now()` at assessment time |
-| `assessment` | `CrossUnitEvidenceAssessment` | The assessment result — reuses the existing type (sameUnitCount, crossUnitCount, unknownCount, level, warnings) |
+| `assessment` | `EvidenceDiversityAssessment` | The assessment result — reuses the existing type (sameUnitCount, crossUnitCount, unknownCount, level, warnings) |
 
-`DiversitySignal` wraps the existing `CrossUnitEvidenceAssessment` rather than duplicating its fields.
+`DiversitySignal` wraps the existing `EvidenceDiversityAssessment` rather than duplicating its fields.
 
 ### CredibilityFlagDistribution (ledger query — separate issue)
 
