@@ -2,7 +2,7 @@ package io.casehub.eidos.org.runtime.trust;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.casehub.eidos.api.EvidenceDiversityAssessment;
-import io.casehub.eidos.api.CrossUnitEvidenceAssessor;
+import io.casehub.eidos.api.EvidenceDiversityAssessor;
 import io.casehub.eidos.api.DiversityAssessmentSource;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
 import io.casehub.ledger.api.model.LedgerAttestation;
@@ -28,8 +28,8 @@ class DiversityAssessmentTrustCallbackTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    private final CrossUnitEvidenceAssessor assessor = mock(CrossUnitEvidenceAssessor.class);
-    private final DiversityAssessmentSource source = mock(DiversityAssessmentSource.class);
+    private final EvidenceDiversityAssessor assessor = mock(EvidenceDiversityAssessor.class);
+    private final DiversityAssessmentSource source   = mock(DiversityAssessmentSource.class);
     private final DiversityAssessmentTrustCallback callback =
             new DiversityAssessmentTrustCallback(assessor, source);
 

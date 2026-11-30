@@ -5,7 +5,7 @@
 
 ## Summary
 
-Add a `CrossUnitEvidenceAssessor` SPI to `eidos-org-api` that evaluates whether a trust score's evidence pool includes sufficient cross-unit attestations. Trust scores computed entirely from same-unit attestations lack independent validation — they may be statistically confident but systematically biased. The assessor returns a typed `EvidenceDiversityAssessment` alongside the trust score so consumers (engine dispatch) can factor evidence diversity into routing decisions.
+Add a `EvidenceDiversityAssessor` SPI to `eidos-org-api` that evaluates whether a trust score's evidence pool includes sufficient cross-unit attestations. Trust scores computed entirely from same-unit attestations lack independent validation — they may be statistically confident but systematically biased. The assessor returns a typed `EvidenceDiversityAssessment` alongside the trust score so consumers (engine dispatch) can factor evidence diversity into routing decisions.
 
 ## Motivation
 
@@ -215,7 +215,7 @@ The assessment is per-capability: the engine calls `assess()` with the attestati
 
 - `EvidenceDiversityAssessmentTest` — compact constructor validates non-negative counts, warnings immutable
 - `OrgDistanceUtilTest` — extractDistance: null snapshot → -1, missing key → -1, non-Number → -1, valid distance → value
-- `DefaultCrossUnitEvidenceAssessorTest`:
+- `DefaultEvidenceDiversityAssessorTest`:
   - Empty/null snapshots → UNKNOWN
   - All same-unit (distance=1) → HOMOGENEOUS with warning
   - All cross-unit (distance>1) → DIVERSE (when >= threshold)
@@ -225,7 +225,7 @@ The assessment is per-capability: the engine calls `assess()` with the attestati
   - Mixed known+unknown → level based on known counts only
   - Threshold=1 makes single cross-unit attestation sufficient
   - Invalid threshold (<1) → IllegalArgumentException
-- `NoOpCrossUnitEvidenceAssessorTest` — always returns UNKNOWN
+- `NoOpEvidenceDiversityAssessorTest` — always returns UNKNOWN
 
 ### Refactoring Tests
 
@@ -235,10 +235,10 @@ The assessment is per-capability: the engine calls `assess()` with the attestati
 ## Scope
 
 **In scope:**
-- `CrossUnitEvidenceAssessor` SPI in `eidos-org-api`
+- `EvidenceDiversityAssessor` SPI in `eidos-org-api`
 - `EvidenceDiversityAssessment` record and `EvidenceDiversityLevel` enum in `eidos-org-api`
-- `DefaultCrossUnitEvidenceAssessor` in `eidos-org-runtime`
-- `NoOpCrossUnitEvidenceAssessor` `@DefaultBean` in `eidos-runtime`
+- `DefaultEvidenceDiversityAssessor` in `eidos-org-runtime`
+- `NoOpEvidenceDiversityAssessor` `@DefaultBean` in `eidos-runtime`
 - `OrgDistanceUtil` shared utility in `eidos-org-runtime`
 - Refactor `IndependenceAwareRelevanceFactor` and `OrgProximityRelevanceFactor` to use `OrgDistanceUtil`
 - Unit tests for all new types and refactored usages

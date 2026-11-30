@@ -150,8 +150,8 @@ public record CrossUnitEvidenceAssessment(
 `maxOrgDistance` is the maximum org-distance observed in the assessed snapshot batch. Used by `InMemoryDiversityAssessmentSource` to track the tenancy-wide `maxObservedDistance` precisely — no ceiling approximation needed.
 
 **Breaking change:** New fields in record constructor. All existing callers must be updated. Known callers:
-- `DefaultCrossUnitEvidenceAssessor` (org-runtime) — will be redesigned
-- `NoOpCrossUnitEvidenceAssessor` (eidos-core) — returns UNKNOWN constant
+- `DefaultEvidenceDiversityAssessor` (org-runtime) — will be redesigned
+- `NoOpEvidenceDiversityAssessor` (eidos-core) — returns UNKNOWN constant
 - Tests — mechanical migration
 
 Pre-release stage — no backward compatibility concern.
@@ -394,7 +394,7 @@ This wiring is a cross-repo concern (engine/ledger). It is NOT in scope for this
 | Mechanism | Relationship |
 |-----------|-------------|
 | `IndependenceAwareRelevanceFactor` | Complementary. The cap (relevance pipeline) prevents concentrated evidence from inflating scores. The bonus (selection time) rewards spread evidence with a small ranking advantage. They don't interfere — different layers, different signals. |
-| `CrossUnitEvidenceAssessor` | The assessor computes the enriched assessment. The `DiversityAssessmentSource` stores it. The selector consumes it. Clean separation: compute → store → consume. |
+| `EvidenceDiversityAssessor` | The assessor computes the enriched assessment. The `DiversityAssessmentSource` stores it. The selector consumes it. Clean separation: compute → store → consume. |
 | `TrustObservabilityCollector` | Unchanged. The assessor still records `DiversitySignal`s for dashboard observability. The `DiversityAssessmentSource` is a parallel path for selection-tier data. No SPI changes to the collector. |
 | `EngineAwareAgentSelector` | Not affected. Passes `diversityBonus = 0.0` on `Selected`. Engine routing strategies can inject `DiversityAssessmentSource` independently if they choose to incorporate diversity. |
 | `OrgProximityRelevanceFactor` | Unchanged. Per-attestation accuracy weighting operates independently of the selection-time bonus. |
@@ -465,7 +465,7 @@ This wiring is a cross-repo concern (engine/ledger). It is NOT in scope for this
 - `EvidenceDiversityAssessment` enrichment (distinctUnitCount, meanOrgDistance, maxOrgDistance)
 - `OrgDistanceUtil` new methods (extractUnitIds, ATTESTOR_UNIT_IDS_KEY)
 - `OrgDistanceAttestationEnricher` writes `attestor-unit-ids`
-- `DefaultCrossUnitEvidenceAssessor` revised algorithm
+- `DefaultEvidenceDiversityAssessor` revised algorithm
 - `DiversityAssessmentSource` SPI + NoOp + InMemory
 - `SimpleAgentSelector` diversity bonus
 - `AgentSelection.Selected` new `diversityBonus` field

@@ -14,7 +14,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class DefaultCrossUnitEvidenceAssessorTest {
+class DefaultEvidenceDiversityAssessorTest {
 
     private static final TrustObservabilityCollector NOOP = new TrustObservabilityCollector() {
         @Override public void record(TrustObservabilitySignal signal) {}
@@ -22,8 +22,8 @@ class DefaultCrossUnitEvidenceAssessorTest {
         @Override public AgentObservabilitySnapshot snapshot(String t, String a) { return AgentObservabilitySnapshot.EMPTY; }
     };
 
-    private final DefaultCrossUnitEvidenceAssessor assessor =
-            new DefaultCrossUnitEvidenceAssessor(2, NOOP);
+    private final DefaultEvidenceDiversityAssessor assessor =
+            new DefaultEvidenceDiversityAssessor(2, NOOP);
 
     @Test
     void null_snapshots_returns_unknown() {
@@ -111,7 +111,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
 
     @Test
     void threshold_one_makes_single_cross_unit_sufficient() {
-        var assessor1 = new DefaultCrossUnitEvidenceAssessor(1, NOOP);
+        var assessor1 = new DefaultEvidenceDiversityAssessor(1, NOOP);
         var snapshots = List.of(
                 Map.<String, Object>of("org-distance", 1),
                 Map.<String, Object>of("org-distance", 2));
@@ -121,9 +121,9 @@ class DefaultCrossUnitEvidenceAssessorTest {
 
     @Test
     void invalid_threshold_rejected() {
-        assertThatThrownBy(() -> new DefaultCrossUnitEvidenceAssessor(0, NOOP))
+        assertThatThrownBy(() -> new DefaultEvidenceDiversityAssessor(0, NOOP))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new DefaultCrossUnitEvidenceAssessor(-1, NOOP))
+        assertThatThrownBy(() -> new DefaultEvidenceDiversityAssessor(-1, NOOP))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -161,7 +161,7 @@ class DefaultCrossUnitEvidenceAssessorTest {
             @Override
             public AgentObservabilitySnapshot snapshot(String t, String a) {return AgentObservabilitySnapshot.EMPTY;}
         };
-        var a = new DefaultCrossUnitEvidenceAssessor(2, collector);
+        var a = new DefaultEvidenceDiversityAssessor(2, collector);
         var snapshots = List.of(
                 Map.<String, Object>of("org-distance", 1),
                 Map.<String, Object>of("org-distance", 2),

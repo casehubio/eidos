@@ -3,7 +3,7 @@ package io.casehub.eidos.org.runtime.trust;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.casehub.eidos.api.EvidenceDiversityAssessment;
-import io.casehub.eidos.api.CrossUnitEvidenceAssessor;
+import io.casehub.eidos.api.EvidenceDiversityAssessor;
 import io.casehub.eidos.api.DiversityAssessmentSource;
 import io.casehub.ledger.api.model.LedgerAttestation;
 import io.casehub.ledger.api.model.LedgerEntry;
@@ -25,10 +25,10 @@ public class DiversityAssessmentTrustCallback implements TrustComputationCallbac
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
-    private final CrossUnitEvidenceAssessor assessor;
+    private final EvidenceDiversityAssessor assessor;
     private final DiversityAssessmentSource source;
 
-    public DiversityAssessmentTrustCallback(CrossUnitEvidenceAssessor assessor,
+    public DiversityAssessmentTrustCallback(EvidenceDiversityAssessor assessor,
                                             DiversityAssessmentSource source) {
         this.assessor = assessor;
         this.source = source;

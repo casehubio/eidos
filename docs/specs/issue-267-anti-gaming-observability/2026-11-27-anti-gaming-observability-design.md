@@ -38,7 +38,7 @@ Recorded by `IndependenceAwareRelevanceFactor` after `assessBatch()`.
 
 ### DiversitySignal
 
-Recorded by `DefaultCrossUnitEvidenceAssessor` after `assess()`.
+Recorded by `DefaultEvidenceDiversityAssessor` after `assess()`.
 
 | Field | Type | Source |
 |-------|------|--------|
@@ -140,7 +140,7 @@ public record TrustObservabilitySnapshot(
 | `EidosCoreProducer` | `@Produces @DefaultBean` method in `runtime` | Returns the NoOp POJO |
 | `InMemoryTrustObservabilityCollector` | `@Alternative @Priority(1)` in `persistence-memory` | CDI bean |
 
-This follows the established pattern: every existing NoOp (e.g., `NoOpCrossUnitEvidenceAssessor`, `NoOpBehavioralSignalStore`) is a plain POJO in `eidos-core`, wired via a producer method in `EidosCoreProducer`.
+This follows the established pattern: every existing NoOp (e.g., `NoOpEvidenceDiversityAssessor`, `NoOpBehavioralSignalStore`) is a plain POJO in `eidos-core`, wired via a producer method in `EidosCoreProducer`.
 
 No JPA implementation — observability data is ephemeral, meant for live dashboards. Consumers wanting persistence wire Micrometer or export from the snapshot.
 
@@ -164,7 +164,7 @@ Computing `avgSameUnitShare` reads `sameUnitShareSum.sum()` and `independenceCou
 
 ### Separate counters per signal type
 
-`IndependenceSignal` and `DiversitySignal` run in different pipelines — the independence factor runs in `RelevanceComposer` (per attestation batch), while `CrossUnitEvidenceAssessor` is called by the trust score computer or engine. They are not guaranteed to fire together.
+`IndependenceSignal` and `DiversitySignal` run in different pipelines — the independence factor runs in `RelevanceComposer` (per attestation batch), while `EvidenceDiversityAssessor` is called by the trust score computer or engine. They are not guaranteed to fire together.
 
 Each signal type maintains its own computation count. No deduplication needed.
 
@@ -182,7 +182,7 @@ Currently a pure function. Changes:
 
 Currently in `org-runtime`. Changes:
 - Inject `TrustObservabilityCollector` via constructor
-- Change `CrossUnitEvidenceAssessor` SPI signature to accept context:
+- Change `EvidenceDiversityAssessor` SPI signature to accept context:
 
 ```java
 public interface CrossUnitEvidenceAssessor {
@@ -191,7 +191,7 @@ public interface CrossUnitEvidenceAssessor {
 }
 ```
 
-The SPI has zero callers within eidos (verified via `ide_find_references`). Callers are in engine/ledger — the migration is mechanical since they already have `tenancyId` and `scoredAgentId` when calling `assess()`. `NoOpCrossUnitEvidenceAssessor` ignores the new parameters. `DefaultCrossUnitEvidenceAssessor` uses them to record a `DiversitySignal` after computing the assessment.
+The SPI has zero callers within eidos (verified via `ide_find_references`). Callers are in engine/ledger — the migration is mechanical since they already have `tenancyId` and `scoredAgentId` when calling `assess()`. `NoOpEvidenceDiversityAssessor` ignores the new parameters. `DefaultEvidenceDiversityAssessor` uses them to record a `DiversitySignal` after computing the assessment.
 
 No backward-compatibility overload. Pre-release stage — change the design directly.
 
@@ -225,7 +225,7 @@ This queries the attestation table for credibility flag distribution within a ti
 ### Integration tests
 
 - `IndependenceAwareRelevanceFactor` records `IndependenceSignal` on cap activation and non-activation
-- `DefaultCrossUnitEvidenceAssessor` records `DiversitySignal` with correct level via updated SPI
+- `DefaultEvidenceDiversityAssessor` records `DiversitySignal` with correct level via updated SPI
 - End-to-end: factors record → collector accumulates → snapshot reflects correct rates
 
 ## Out of Scope

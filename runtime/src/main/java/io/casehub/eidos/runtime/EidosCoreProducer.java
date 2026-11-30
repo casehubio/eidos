@@ -7,7 +7,7 @@ import io.casehub.eidos.api.AgentGraphStore;
 import io.casehub.eidos.api.AgentStateStore;
 import io.casehub.eidos.api.BehavioralSignalStore;
 import io.casehub.eidos.api.CoordinationResultStore;
-import io.casehub.eidos.api.CrossUnitEvidenceAssessor;
+import io.casehub.eidos.api.EvidenceDiversityAssessor;
 import io.casehub.eidos.api.DiversityAssessmentSource;
 import io.casehub.eidos.api.DetectedRoleSignalStore;
 import io.casehub.eidos.api.DispositionEvolution;
@@ -55,7 +55,7 @@ import io.casehub.eidos.core.renderer.EidosRenderPipeline;
 import io.casehub.eidos.core.renderer.NoOpRenderedPromptCache;
 import io.casehub.eidos.core.template.ClasspathYamlTemplateRegistrar;
 import io.casehub.eidos.core.trust.NoOpCoordinationResultStore;
-import io.casehub.eidos.core.trust.NoOpCrossUnitEvidenceAssessor;
+import io.casehub.eidos.core.trust.NoOpEvidenceDiversityAssessor;
 import io.casehub.eidos.core.trust.NoOpDiversityAssessmentSource;
 import io.casehub.eidos.core.trust.NoOpTrustObservabilityCollector;
 import io.casehub.eidos.core.validator.BriefingCoherenceValidator;
@@ -197,8 +197,8 @@ public class EidosCoreProducer {
 
     @Produces
     @DefaultBean
-    CrossUnitEvidenceAssessor crossUnitEvidenceAssessor() {
-        return new NoOpCrossUnitEvidenceAssessor();
+    EvidenceDiversityAssessor evidenceDiversityAssessor() {
+        return new NoOpEvidenceDiversityAssessor();
     }
 
     @Produces

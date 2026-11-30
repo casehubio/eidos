@@ -41,12 +41,12 @@ The record has evolved beyond cross-unit metrics to encompass evidence diversity
 
 **Type renames:**
 - `EvidenceDiversityAssessment` → `EvidenceDiversityAssessment` (api/)
-- `CrossUnitEvidenceAssessor` → `EvidenceDiversityAssessor` (api/)
+- `EvidenceDiversityAssessor` → `EvidenceDiversityAssessor` (api/)
 - `EvidenceDiversityAssessmentTest` → `EvidenceDiversityAssessmentTest` (api/)
-- `DefaultCrossUnitEvidenceAssessor` → `DefaultEvidenceDiversityAssessor` (org-runtime/)
-- `DefaultCrossUnitEvidenceAssessorTest` → `DefaultEvidenceDiversityAssessorTest` (org-runtime/)
-- `NoOpCrossUnitEvidenceAssessor` → `NoOpEvidenceDiversityAssessor` (eidos-core/)
-- `NoOpCrossUnitEvidenceAssessorTest` → `NoOpEvidenceDiversityAssessorTest` (eidos-core/)
+- `DefaultEvidenceDiversityAssessor` → `DefaultEvidenceDiversityAssessor` (org-runtime/)
+- `DefaultEvidenceDiversityAssessorTest` → `DefaultEvidenceDiversityAssessorTest` (org-runtime/)
+- `NoOpEvidenceDiversityAssessor` → `NoOpEvidenceDiversityAssessor` (eidos-core/)
+- `NoOpEvidenceDiversityAssessorTest` → `NoOpEvidenceDiversityAssessorTest` (eidos-core/)
 - `OrgDistanceUtil` → `SnapshotExtractionUtil` (org-runtime/)
 - `OrgDistanceUtilTest` → `SnapshotExtractionUtilTest` (org-runtime/)
 

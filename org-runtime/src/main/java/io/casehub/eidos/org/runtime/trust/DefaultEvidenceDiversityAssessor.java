@@ -1,7 +1,7 @@
 package io.casehub.eidos.org.runtime.trust;
 
 import io.casehub.eidos.api.EvidenceDiversityAssessment;
-import io.casehub.eidos.api.CrossUnitEvidenceAssessor;
+import io.casehub.eidos.api.EvidenceDiversityAssessor;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
 import io.casehub.eidos.api.TrustObservabilityCollector;
 import io.casehub.eidos.api.TrustObservabilitySignal;
@@ -16,13 +16,13 @@ import java.util.Map;
 import java.util.Set;
 
 @ApplicationScoped
-public class DefaultCrossUnitEvidenceAssessor implements CrossUnitEvidenceAssessor {
+public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssessor {
 
     private final int minCrossUnit;
     private final TrustObservabilityCollector observabilityCollector;
 
 
-    public DefaultCrossUnitEvidenceAssessor(
+    public DefaultEvidenceDiversityAssessor(
             @ConfigProperty(name = "casehub.eidos.trust.diversity.min-cross-unit",
                             defaultValue = "2")
             int minCrossUnit,

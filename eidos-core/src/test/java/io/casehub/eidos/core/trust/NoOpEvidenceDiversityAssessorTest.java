@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
-class NoOpCrossUnitEvidenceAssessorTest {
+class NoOpEvidenceDiversityAssessorTest {
 
-    private final NoOpCrossUnitEvidenceAssessor assessor = new NoOpCrossUnitEvidenceAssessor();
+    private final NoOpEvidenceDiversityAssessor assessor = new NoOpEvidenceDiversityAssessor();
 
     @Test
     void returns_unknown_for_null() {
