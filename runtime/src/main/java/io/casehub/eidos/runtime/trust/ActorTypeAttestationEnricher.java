@@ -7,6 +7,7 @@ import io.casehub.ledger.api.model.LedgerAttestation;
 import io.casehub.ledger.api.model.LedgerEntry;
 import io.casehub.ledger.api.spi.LedgerAttestationEnricher;
 import jakarta.enterprise.context.ApplicationScoped;
+import org.jboss.logging.Logger;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -14,7 +15,9 @@ import java.util.Map;
 @ApplicationScoped
 public class ActorTypeAttestationEnricher implements LedgerAttestationEnricher {
 
-    static final String ATTESTOR_TYPE_KEY = "attestor-type";
+    private static final Logger LOG = Logger.getLogger(ActorTypeAttestationEnricher.class);
+
+    public static final String ATTESTOR_TYPE_KEY = "attestor-type";
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
@@ -32,7 +35,7 @@ public class ActorTypeAttestationEnricher implements LedgerAttestationEnricher {
             snapshot.put(ATTESTOR_TYPE_KEY, attestation.attestorType.name());
             attestation.relevanceSnapshot = MAPPER.writeValueAsString(snapshot);
         } catch (JsonProcessingException e) {
-            // non-fatal
+            LOG.warnf("Failed to write attestor-type to relevance snapshot: %s", e.getMessage());
         }
     }
 
