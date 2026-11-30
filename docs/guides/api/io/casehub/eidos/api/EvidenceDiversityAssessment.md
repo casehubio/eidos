@@ -1,4 +1,4 @@
-# io.casehub.eidos.api.CrossUnitEvidenceAssessment
+# io.casehub.eidos.api.EvidenceDiversityAssessment
 
 **Package:** `io.casehub.eidos.api`
 
@@ -6,19 +6,21 @@
 
 ## Fields
 
-### `UNKNOWN` (`io.casehub.eidos.api.CrossUnitEvidenceAssessment`)
+### `UNKNOWN` (`io.casehub.eidos.api.EvidenceDiversityAssessment`)
 
 ### `crossUnitCount` (`int`)
 
-### `distinctUnitCount` (`int`)
+### `distinctActorTypeCount` (`int`)
 
-### `level` (`io.casehub.eidos.api.EvidenceDiversityLevel`)
+### `distinctUnitCount` (`int`)
 
 ### `maxOrgDistance` (`int`)
 
 ### `meanOrgDistance` (`double`)
 
 ### `sameUnitCount` (`int`)
+
+### `unitDiversityLevel` (`io.casehub.eidos.api.EvidenceDiversityLevel`)
 
 ### `unknownCount` (`int`)
 
@@ -28,9 +30,9 @@
 
 ### `crossUnitCount` (`int`)
 
-### `distinctUnitCount` (`int`)
+### `distinctActorTypeCount` (`int`)
 
-### `level` (`io.casehub.eidos.api.EvidenceDiversityLevel`)
+### `distinctUnitCount` (`int`)
 
 ### `maxOrgDistance` (`int`)
 
@@ -38,13 +40,15 @@
 
 ### `sameUnitCount` (`int`)
 
+### `unitDiversityLevel` (`io.casehub.eidos.api.EvidenceDiversityLevel`)
+
 ### `unknownCount` (`int`)
 
 ### `warnings` (`java.util.List<java.lang.String>`)
 
 ## Constructors
 
-### `public CrossUnitEvidenceAssessment(int sameUnitCount, int crossUnitCount, int unknownCount, int distinctUnitCount, double meanOrgDistance, int maxOrgDistance, io.casehub.eidos.api.EvidenceDiversityLevel level, java.util.List<java.lang.String> warnings)`
+### `public EvidenceDiversityAssessment(int sameUnitCount, int crossUnitCount, int unknownCount, int distinctUnitCount, double meanOrgDistance, int maxOrgDistance, int distinctActorTypeCount, io.casehub.eidos.api.EvidenceDiversityLevel unitDiversityLevel, java.util.List<java.lang.String> warnings)`
 
 #### Parameters
 
@@ -54,12 +58,15 @@
 - `distinctUnitCount` (`int`)
 - `meanOrgDistance` (`double`)
 - `maxOrgDistance` (`int`)
-- `level` (`io.casehub.eidos.api.EvidenceDiversityLevel`)
+- `distinctActorTypeCount` (`int`)
+- `unitDiversityLevel` (`io.casehub.eidos.api.EvidenceDiversityLevel`)
 - `warnings` (`java.util.List<java.lang.String>`)
 
 ## Methods
 
 ### `public int crossUnitCount()`
+
+### `public int distinctActorTypeCount()`
 
 ### `public int distinctUnitCount()`
 
@@ -71,8 +78,6 @@
 
 ### `public final int hashCode()`
 
-### `public io.casehub.eidos.api.EvidenceDiversityLevel level()`
-
 ### `public int maxOrgDistance()`
 
 ### `public double meanOrgDistance()`
@@ -80,6 +85,8 @@
 ### `public int sameUnitCount()`
 
 ### `public final java.lang.String toString()`
+
+### `public io.casehub.eidos.api.EvidenceDiversityLevel unitDiversityLevel()`
 
 ### `public int unknownCount()`
 

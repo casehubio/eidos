@@ -6,7 +6,7 @@
 
 ## Fields
 
-### `assessment` (`io.casehub.eidos.api.CrossUnitEvidenceAssessment`)
+### `assessment` (`io.casehub.eidos.api.EvidenceDiversityAssessment`)
 
 ### `occurredAt` (`java.time.Instant`)
 
@@ -16,7 +16,7 @@
 
 ## Record Components
 
-### `assessment` (`io.casehub.eidos.api.CrossUnitEvidenceAssessment`)
+### `assessment` (`io.casehub.eidos.api.EvidenceDiversityAssessment`)
 
 ### `occurredAt` (`java.time.Instant`)
 
@@ -26,18 +26,18 @@
 
 ## Constructors
 
-### `public DiversitySignal(java.lang.String tenancyId, java.lang.String scoredAgentId, java.time.Instant occurredAt, io.casehub.eidos.api.CrossUnitEvidenceAssessment assessment)`
+### `public DiversitySignal(java.lang.String tenancyId, java.lang.String scoredAgentId, java.time.Instant occurredAt, io.casehub.eidos.api.EvidenceDiversityAssessment assessment)`
 
 #### Parameters
 
 - `tenancyId` (`java.lang.String`)
 - `scoredAgentId` (`java.lang.String`)
 - `occurredAt` (`java.time.Instant`)
-- `assessment` (`io.casehub.eidos.api.CrossUnitEvidenceAssessment`)
+- `assessment` (`io.casehub.eidos.api.EvidenceDiversityAssessment`)
 
 ## Methods
 
-### `public io.casehub.eidos.api.CrossUnitEvidenceAssessment assessment()`
+### `public io.casehub.eidos.api.EvidenceDiversityAssessment assessment()`
 
 ### `public final boolean equals(java.lang.Object o)`
 

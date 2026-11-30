@@ -8,7 +8,7 @@
 
 ### `agentId` (`java.lang.String`)
 
-### `assessment` (`io.casehub.eidos.api.CrossUnitEvidenceAssessment`)
+### `assessment` (`io.casehub.eidos.api.EvidenceDiversityAssessment`)
 
 ### `diversityBonus` (`double`)
 
@@ -20,7 +20,7 @@
 
 ### `agentId` (`java.lang.String`)
 
-### `assessment` (`io.casehub.eidos.api.CrossUnitEvidenceAssessment`)
+### `assessment` (`io.casehub.eidos.api.EvidenceDiversityAssessment`)
 
 ### `diversityBonus` (`double`)
 
@@ -30,7 +30,7 @@
 
 ## Constructors
 
-### `public DiversityBonusAppliedEvent(java.lang.String tenancyId, java.lang.String agentId, double trustScore, double diversityBonus, io.casehub.eidos.api.CrossUnitEvidenceAssessment assessment)`
+### `public DiversityBonusAppliedEvent(java.lang.String tenancyId, java.lang.String agentId, double trustScore, double diversityBonus, io.casehub.eidos.api.EvidenceDiversityAssessment assessment)`
 
 #### Parameters
 
@@ -38,13 +38,13 @@
 - `agentId` (`java.lang.String`)
 - `trustScore` (`double`)
 - `diversityBonus` (`double`)
-- `assessment` (`io.casehub.eidos.api.CrossUnitEvidenceAssessment`)
+- `assessment` (`io.casehub.eidos.api.EvidenceDiversityAssessment`)
 
 ## Methods
 
 ### `public java.lang.String agentId()`
 
-### `public io.casehub.eidos.api.CrossUnitEvidenceAssessment assessment()`
+### `public io.casehub.eidos.api.EvidenceDiversityAssessment assessment()`
 
 ### `public double diversityBonus()`
 
