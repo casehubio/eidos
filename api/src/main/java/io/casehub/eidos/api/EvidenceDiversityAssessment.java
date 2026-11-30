@@ -1,7 +1,10 @@
 package io.casehub.eidos.api;
 
+import io.casehub.platform.api.identity.ActorType;
+
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 public record EvidenceDiversityAssessment(
         int sameUnitCount,
@@ -10,17 +13,18 @@ public record EvidenceDiversityAssessment(
         int distinctUnitCount,
         double meanOrgDistance,
         int maxOrgDistance,
-        int distinctActorTypeCount,
+        Set<ActorType> actorTypes,
         EvidenceDiversityLevel unitDiversityLevel,
         List<String> warnings
 ) {
     public static final EvidenceDiversityAssessment UNKNOWN =
             new EvidenceDiversityAssessment(0, 0, 0, 0, 0.0, 0,
-                                            0, EvidenceDiversityLevel.UNKNOWN, List.of());
+                                            Set.of(), EvidenceDiversityLevel.UNKNOWN, List.of());
 
     public EvidenceDiversityAssessment {
         Objects.requireNonNull(unitDiversityLevel, "level must not be null");
         Objects.requireNonNull(warnings, "warnings must not be null");
+        Objects.requireNonNull(actorTypes, "actorTypes must not be null");
         if (sameUnitCount < 0 || crossUnitCount < 0 || unknownCount < 0) {
             throw new IllegalArgumentException("Counts must be non-negative");
         }
@@ -33,9 +37,7 @@ public record EvidenceDiversityAssessment(
         if (maxOrgDistance < 0) {
             throw new IllegalArgumentException("maxOrgDistance must be non-negative");
         }
-        if (distinctActorTypeCount < 0) {
-            throw new IllegalArgumentException("distinctActorTypeCount must be non-negative");
-        }
+        actorTypes = Set.copyOf(actorTypes);
         warnings = List.copyOf(warnings);
     }
 }

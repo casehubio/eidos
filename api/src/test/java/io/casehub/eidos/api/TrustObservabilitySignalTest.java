@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.List;
 
+import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TrustObservabilitySignalTest {
@@ -103,7 +104,7 @@ class TrustObservabilitySignalTest {
     @Test
     void diversitySignalWrapsAssessment() {
         var assessment = new EvidenceDiversityAssessment(3, 2, 1, 0, 0.0, 0,
-                                                         0, EvidenceDiversityLevel.DIVERSE, List.of());
+                                                         Set.of(), EvidenceDiversityLevel.DIVERSE, List.of());
         var signal = new TrustObservabilitySignal.DiversitySignal(
                 "tenant-1", "agent-1", Instant.now(), assessment);
         assertEquals("tenant-1", signal.tenancyId());
@@ -115,7 +116,7 @@ class TrustObservabilitySignalTest {
     @Test
     void diversitySignalRejectsNullTenancyId() {
         var assessment = new EvidenceDiversityAssessment(1, 1, 0, 0, 0.0, 0,
-                                                         0, EvidenceDiversityLevel.DIVERSE, List.of());
+                                                         Set.of(), EvidenceDiversityLevel.DIVERSE, List.of());
         assertThrows(NullPointerException.class, () ->
                 new TrustObservabilitySignal.DiversitySignal(
                         null, "agent-1", Instant.now(), assessment));
@@ -131,7 +132,7 @@ class TrustObservabilitySignalTest {
     @Test
     void diversitySignalRejectsNullOccurredAt() {
         var assessment = new EvidenceDiversityAssessment(1, 1, 0, 0, 0.0, 0,
-                                                         0, EvidenceDiversityLevel.DIVERSE, List.of());
+                                                         Set.of(), EvidenceDiversityLevel.DIVERSE, List.of());
         assertThrows(NullPointerException.class, () ->
                 new TrustObservabilitySignal.DiversitySignal(
                         "tenant-1", "agent-1", null, assessment));
