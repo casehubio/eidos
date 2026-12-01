@@ -5,14 +5,13 @@ import io.casehub.eidos.api.EvidenceDiversityAssessor;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
 import io.casehub.eidos.api.TrustObservabilityCollector;
 import io.casehub.eidos.api.TrustObservabilitySignal;
+import io.casehub.platform.api.identity.ActorType;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import io.casehub.platform.api.identity.ActorType;
-
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.EnumSet;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -47,12 +46,12 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
             return EvidenceDiversityAssessment.UNKNOWN;
         }
 
-        int         sameUnit      = 0, crossUnit = 0, unknown = 0;
-        Set<String> distinctUnits = new HashSet<>();
-        Set<ActorType> distinctActorTypes = EnumSet.noneOf(ActorType.class);
-        double      distanceSum   = 0.0;
-        int         distanceCount = 0;
-        int         maxDistance   = 0;
+        int                     sameUnit        = 0, crossUnit = 0, unknown = 0;
+        Set<String>             distinctUnits   = new HashSet<>();
+        Map<ActorType, Integer> actorTypeCounts = new EnumMap<>(ActorType.class);
+        double                  distanceSum     = 0.0;
+        int                     distanceCount   = 0;
+        int                     maxDistance     = 0;
 
         for (Map<String, Object> snapshot : snapshots) {
             int distance = SnapshotExtractionUtil.extractDistance(snapshot);
@@ -75,7 +74,7 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
 
             ActorType actorType = SnapshotExtractionUtil.extractActorType(snapshot);
             if (actorType != null) {
-                distinctActorTypes.add(actorType);
+                actorTypeCounts.merge(actorType, 1, Integer::sum);
             }
         }
 
@@ -86,7 +85,7 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
         if (sameUnit == 0 && crossUnit == 0) {
             result = new EvidenceDiversityAssessment(0, 0, unknown,
                                                      distinctUnits.size(), meanOrgDistance, maxDistance,
-                                                     Set.copyOf(distinctActorTypes), EvidenceDiversityLevel.UNKNOWN, List.of());
+                                                     Map.copyOf(actorTypeCounts), EvidenceDiversityLevel.UNKNOWN, List.of());
         } else {
             EvidenceDiversityLevel level = crossUnit >= minCrossUnit
                                            ? EvidenceDiversityLevel.DIVERSE
@@ -101,7 +100,7 @@ public class DefaultEvidenceDiversityAssessor implements EvidenceDiversityAssess
 
             result = new EvidenceDiversityAssessment(sameUnit, crossUnit, unknown,
                                                      distinctUnits.size(), meanOrgDistance, maxDistance,
-                                                     Set.copyOf(distinctActorTypes), level, warnings);
+                                                     Map.copyOf(actorTypeCounts), level, warnings);
         }
 
         observabilityCollector.record(new TrustObservabilitySignal.DiversitySignal(

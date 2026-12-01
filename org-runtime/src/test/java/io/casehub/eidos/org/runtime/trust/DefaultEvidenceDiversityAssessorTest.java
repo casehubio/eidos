@@ -1,11 +1,11 @@
 package io.casehub.eidos.org.runtime.trust;
 
-import io.casehub.platform.api.identity.ActorType;
 import io.casehub.eidos.api.AgentObservabilitySnapshot;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
 import io.casehub.eidos.api.TrustObservabilityCollector;
 import io.casehub.eidos.api.TrustObservabilitySignal;
 import io.casehub.eidos.api.TrustObservabilitySnapshot;
+import io.casehub.platform.api.identity.ActorType;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -237,7 +237,9 @@ class DefaultEvidenceDiversityAssessorTest {
                         "attestor-unit-ids", List.of("ops"),
                         "attestor-type", "AGENT"));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.actorTypes()).containsExactlyInAnyOrder(ActorType.AGENT, ActorType.HUMAN);
+        assertThat(result.actorTypeCounts().keySet()).containsExactlyInAnyOrder(ActorType.AGENT, ActorType.HUMAN);
+        assertThat(result.actorTypeCounts().get(ActorType.AGENT)).isEqualTo(2);
+        assertThat(result.actorTypeCounts().get(ActorType.HUMAN)).isEqualTo(1);
     }
 
     @Test
@@ -246,7 +248,7 @@ class DefaultEvidenceDiversityAssessorTest {
                 Map.<String, Object>of("org-distance", 2,
                         "attestor-unit-ids", List.of("eng")));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.actorTypes()).isEmpty();
+        assertThat(result.actorTypeCounts()).isEmpty();
     }
 
     @Test
@@ -255,7 +257,8 @@ class DefaultEvidenceDiversityAssessorTest {
                 Map.<String, Object>of("org-distance", 2, "attestor-type", "AGENT"),
                 Map.<String, Object>of("org-distance", 3, "attestor-type", "AGENT"));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.actorTypes()).containsExactly(ActorType.AGENT);
+        assertThat(result.actorTypeCounts()).containsOnlyKeys(ActorType.AGENT);
+        assertThat(result.actorTypeCounts().get(ActorType.AGENT)).isEqualTo(2);
     }
 
     @Test
@@ -265,6 +268,20 @@ class DefaultEvidenceDiversityAssessorTest {
                 Map.<String, Object>of("org-distance", 3, "attestor-type", "AGENT"),
                 Map.<String, Object>of("org-distance", 2, "attestor-type", "SYSTEM"));
         var result = assessor.assess("t1", "a1", snapshots);
-        assertThat(result.actorTypes()).containsExactlyInAnyOrder(ActorType.HUMAN, ActorType.AGENT, ActorType.SYSTEM);
+        assertThat(result.actorTypeCounts().keySet()).containsExactlyInAnyOrder(ActorType.HUMAN, ActorType.AGENT, ActorType.SYSTEM);
     }
+
+    @Test
+    void assess_counts_per_actor_type() {
+        var snapshots = List.of(
+                Map.<String, Object>of("org-distance", 2, "attestor-type", "AGENT"),
+                Map.<String, Object>of("org-distance", 3, "attestor-type", "HUMAN"),
+                Map.<String, Object>of("org-distance", 2, "attestor-type", "AGENT"),
+                Map.<String, Object>of("org-distance", 3, "attestor-type", "AGENT"));
+        var result = assessor.assess("t1", "a1", snapshots);
+        assertThat(result.actorTypeCounts()).containsEntry(io.casehub.platform.api.identity.ActorType.AGENT, 3);
+        assertThat(result.actorTypeCounts()).containsEntry(io.casehub.platform.api.identity.ActorType.HUMAN, 1);
+        assertThat(result.actorTypeCounts()).hasSize(2);
+    }
+
 }
