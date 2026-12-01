@@ -12,8 +12,8 @@ import io.casehub.eidos.api.EvidenceDiversityAssessment;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
 import io.casehub.eidos.api.MatchDegree;
 import io.casehub.eidos.api.SelectionContext;
-import io.casehub.platform.api.identity.ActorType;
 import io.casehub.ledger.api.spi.TrustScoreSource;
+import io.casehub.platform.api.identity.ActorType;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.enterprise.inject.Instance;
@@ -110,8 +110,10 @@ public class SimpleAgentSelector implements AgentSelector {
         if (best.diversityBonus() > 0.0 && diversitySourceInstance.isResolvable()) {
             var bestAssessment = diversitySourceInstance.get()
                     .latestAssessment(context.tenancyId(), best.match().descriptor().agentId());
-            String actorTypePart = bestAssessment.actorTypes().size() >= 2
-                    ? ", %d actor types".formatted(bestAssessment.actorTypes().size()) : "";
+            String actorTypePart = bestAssessment.actorTypeCounts().size() >= 2
+                    ? ", %d actor types, evenness %.2f".formatted(
+                            bestAssessment.actorTypeCounts().size(),
+                            bestAssessment.actorTypeEvenness()) : "";
             reason = "highest trust score + diversity bonus +%.4f (%d units, mean distance %.1f%s) (simple selector)"
                     .formatted(best.diversityBonus(), bestAssessment.distinctUnitCount(),
                             bestAssessment.meanOrgDistance(), actorTypePart);
@@ -225,9 +227,11 @@ public class SimpleAgentSelector implements AgentSelector {
 
     private double computeActorTypeDiversityComponent(EvidenceDiversityAssessment assessment) {
         if (actorTypeDelta <= 0.0) {return 0.0;}
-        double w = strongestPairWeight(assessment.actorTypes());
+        double evenness = assessment.actorTypeEvenness();
+        if (evenness <= 0.0) {return 0.0;}
+        double w = strongestPairWeight(assessment.actorTypeCounts().keySet());
         if (w <= 0.0) {return 0.0;}
-        return actorTypeDelta * w;
+        return actorTypeDelta * w * evenness;
     }
 
     private static double strongestPairWeight(Set<ActorType> types) {

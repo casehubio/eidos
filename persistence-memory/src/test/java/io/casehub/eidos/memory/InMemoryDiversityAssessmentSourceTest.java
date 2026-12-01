@@ -2,7 +2,7 @@ package io.casehub.eidos.memory;
 
 import io.casehub.eidos.api.EvidenceDiversityAssessment;
 import io.casehub.eidos.api.EvidenceDiversityLevel;
-import java.util.Set;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,7 +15,7 @@ class InMemoryDiversityAssessmentSourceTest {
     void record_and_retrieve_latest_assessment() {
         var source = new InMemoryDiversityAssessmentSource();
         var assessment = new EvidenceDiversityAssessment(3, 2, 0, 3, 2.0, 3,
-                                                         Set.of(), EvidenceDiversityLevel.DIVERSE, List.of());
+                                                         Map.of(), EvidenceDiversityLevel.DIVERSE, List.of());
         source.record("t1", "agent-1", assessment);
         assertThat(source.latestAssessment("t1", "agent-1")).isEqualTo(assessment);
     }
@@ -31,7 +31,7 @@ class InMemoryDiversityAssessmentSourceTest {
     void per_tenancy_isolation() {
         var source = new InMemoryDiversityAssessmentSource();
         var a1 = new EvidenceDiversityAssessment(3, 2, 0, 3, 2.0, 3,
-                                                 Set.of(), EvidenceDiversityLevel.DIVERSE, List.of());
+                                                 Map.of(), EvidenceDiversityLevel.DIVERSE, List.of());
         source.record("t1", "agent-1", a1);
         assertThat(source.latestAssessment("t2", "agent-1"))
                 .isEqualTo(EvidenceDiversityAssessment.UNKNOWN);
@@ -42,12 +42,12 @@ class InMemoryDiversityAssessmentSourceTest {
         var source = new InMemoryDiversityAssessmentSource();
         source.record("t1", "agent-1",
                 new EvidenceDiversityAssessment(2, 1, 0, 2, 1.5, 2,
-                                                Set.of(), EvidenceDiversityLevel.HOMOGENEOUS, List.of()));
+                                                Map.of(), EvidenceDiversityLevel.HOMOGENEOUS, List.of()));
         assertThat(source.maxObservedDistance("t1")).isEqualTo(2);
 
         source.record("t1", "agent-2",
                 new EvidenceDiversityAssessment(1, 3, 0, 4, 3.0, 5,
-                                                Set.of(), EvidenceDiversityLevel.DIVERSE, List.of()));
+                                                Map.of(), EvidenceDiversityLevel.DIVERSE, List.of()));
         assertThat(source.maxObservedDistance("t1")).isEqualTo(5);
     }
 
@@ -61,9 +61,9 @@ class InMemoryDiversityAssessmentSourceTest {
     void latest_overwrites_previous() {
         var source = new InMemoryDiversityAssessmentSource();
         var first = new EvidenceDiversityAssessment(3, 1, 0, 2, 1.5, 2,
-                                                    Set.of(), EvidenceDiversityLevel.HOMOGENEOUS, List.of());
+                                                    Map.of(), EvidenceDiversityLevel.HOMOGENEOUS, List.of());
         var second = new EvidenceDiversityAssessment(2, 3, 0, 4, 3.0, 4,
-                                                     Set.of(), EvidenceDiversityLevel.DIVERSE, List.of());
+                                                     Map.of(), EvidenceDiversityLevel.DIVERSE, List.of());
         source.record("t1", "agent-1", first);
         source.record("t1", "agent-1", second);
         assertThat(source.latestAssessment("t1", "agent-1")).isEqualTo(second);
@@ -74,10 +74,10 @@ class InMemoryDiversityAssessmentSourceTest {
         var source = new InMemoryDiversityAssessmentSource();
         source.record("t1", "agent-1",
                 new EvidenceDiversityAssessment(1, 3, 0, 3, 3.0, 5,
-                                                Set.of(), EvidenceDiversityLevel.DIVERSE, List.of()));
+                                                Map.of(), EvidenceDiversityLevel.DIVERSE, List.of()));
         source.record("t1", "agent-1",
                 new EvidenceDiversityAssessment(2, 2, 0, 2, 1.5, 2,
-                                                Set.of(), EvidenceDiversityLevel.DIVERSE, List.of()));
+                                                Map.of(), EvidenceDiversityLevel.DIVERSE, List.of()));
         assertThat(source.maxObservedDistance("t1")).isEqualTo(5);
     }
 }
