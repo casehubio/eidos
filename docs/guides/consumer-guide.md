@@ -252,6 +252,36 @@ Reusable prose fragments for agent system prompts:
 
 Utility for drift detection between desired and actual descriptors. `compare(AgentDescriptor desired, AgentDescriptor actual)` returns `ComparisonResult(List<FieldDrift>)` -- empty list means match. Compares 19 top-level fields, 7 disposition fields, 10 per-capability fields, 3 per-goal fields, and 3 per-constraint fields.
 
+### AgentSelector
+
+SPI for selecting the best agent from `AgentRegistry.find()` results. Inject `AgentSelector` and call `select(List<AgentMatch>, SelectionContext)` -- returns sealed `AgentSelection`:
+
+- `Selected(agent, resolvedCapability, trustScore, diversityBonus, reason)` -- best agent found
+- `NoneQualified(reason)` -- no candidates passed health/trust filters
+- `Escalated(capabilityName, kind, reason)` -- borderline stalemate or no qualified agent
+
+```java
+@Inject AgentSelector selector;
+
+var matches = registry.find(AgentQuery.byCapabilityAndDomain("summarize", "legal", "tenancy-1"));
+var selection = selector.select(matches, new SelectionContext("tenancy-1", "summarize", "legal"));
+switch (selection) {
+    case AgentSelection.Selected s -> log.info("Selected {} (score {}, diversity bonus {})",
+            s.agent().agentId(), s.trustScore(), s.diversityBonus());
+    case AgentSelection.NoneQualified nq -> log.warn("No agents: {}", nq.reason());
+    case AgentSelection.Escalated e -> log.warn("Escalated: {}", e.reason());
+}
+```
+
+**Default:** `SimpleAgentSelector` -- health filter, trust scoring via `TrustScoreSource` (ledger), diversity bonus from `DiversityAssessmentSource`. Displaced by `EngineAwareAgentSelector` when `casehub-eidos-routing` is on the classpath.
+
+**Diversity bonus** rewards agents whose trust evidence comes from diverse sources. Two components:
+
+1. **Unit diversity** -- evidence from multiple, structurally distant org units
+2. **Actor type diversity** -- evidence from different mechanism types (HUMAN, AGENT, SYSTEM) weighted by epistemic independence and scaled by count evenness
+
+The bonus is additive to the trust score and typically small (0.0--0.05 range), acting as a tiebreaker among similarly-trusted agents. The bonus only activates when a `DiversityAssessmentSource` CDI bean is resolvable (e.g. via `casehub-eidos-memory` or a persistent implementation). Without one, the bonus is always 0.0.
+
 ---
 
 ## Knowledge Graph (casehub-eidos-graph)
@@ -399,6 +429,16 @@ No existing installations -- no deployed instances in production. All schema cha
 | `casehub.eidos / disposition.reinforcement-delta` | `0.06` | Per-activation weight increment (JPAF parameter) |
 | `casehub.eidos / disposition.over-reinforcement-threshold` | `0.50` | Effective weight ceiling for dominant function |
 | `casehub.eidos / disposition.decay-factor` | `0.20` | Retention fraction for activation count decay (0.0 = instant reset, 1.0 = no decay) |
+
+### Agent Selection (casehub-eidos runtime)
+
+| Property | Type | Default | Purpose |
+|---|---|---|---|
+| `casehub.eidos.selector.trust-threshold` | Runtime (`@ConfigProperty`) | `0.0` | Minimum trust score for selection |
+| `casehub.eidos.selector.bootstrap-default-score` | Runtime (`@ConfigProperty`) | `0.5` | Trust score for agents with no history |
+| `casehub.eidos.selector.diversity.base-delta` | Runtime (`@ConfigProperty`) | `0.03` | Maximum unit diversity bonus |
+| `casehub.eidos.selector.diversity.target-units` | Runtime (`@ConfigProperty`) | `4` | Distinct unit count for full breadth credit |
+| `casehub.eidos.selector.diversity.actor-type-delta` | Runtime (`@ConfigProperty`) | `0.02` | Maximum actor type diversity bonus |
 
 ### Build-Time
 

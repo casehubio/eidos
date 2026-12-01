@@ -131,6 +131,45 @@ Sealed interface: `Exact`, `Plugin(depth)`, `Specialization(depth)`, `None`. Imp
 
 Used in `ResolvedCapability` (result of `CapabilityResolver.resolve()`) and `AgentMatch` (result of `AgentRegistry.find()`). Results ordered by match quality when capability is queried.
 
+### Agent Selection and Diversity Assessment
+
+`SimpleAgentSelector` (`@ApplicationScoped`) implements `AgentSelector` SPI. Selection pipeline: health filter → trust scoring → diversity bonus → rank by composite score.
+
+**Diversity bonus** has two additive components:
+
+1. **Unit diversity** -- `baseDelta × breadth × distanceQuality` where `breadth = min(distinctUnitCount / targetUnits, 1.0)` and `distanceQuality = min(meanOrgDistance / maxDistance, 1.0)`. Rewards evidence from structurally distant org units.
+
+2. **Actor type diversity** -- `actorTypeDelta × strongestPairWeight × actorTypeEvenness`. Rewards evidence from different mechanism types (HUMAN, AGENT, SYSTEM). Pair weights reflect epistemic independence: HUMAN↔AGENT = 1.0, HUMAN↔SYSTEM = 0.7, AGENT↔SYSTEM = 0.3. Evenness is Bulla O index [0,1] over per-type attestation counts — balanced 50:50 yields ~1.0, skewed 50:1 yields ~0.04.
+
+**SPI stack:**
+
+| Interface | Module | Purpose |
+|---|---|---|
+| `EvidenceDiversityAssessor` | `api/` | Computes `EvidenceDiversityAssessment` from attestation snapshots |
+| `EvidenceDiversityAssessment` | `api/` | Assessment record: unit counts, org distance, `actorTypeCounts`, evenness |
+| `DiversityAssessmentSource` | `api/` | Stores and retrieves assessments per agent per tenancy |
+| `DiversityBonusAppliedEvent` | `api/` | CDI event fired when bonus > 0 (observability) |
+
+**CDI ladder:**
+
+| Implementation | Module | Priority |
+|---|---|---|
+| `NoOpDiversityAssessmentSource` | `eidos-core/` | Plain Java -- test stub, not a CDI bean. `SimpleAgentSelector` uses `Instance.isResolvable()` to handle absence |
+| `InMemoryDiversityAssessmentSource` | `persistence-memory/` | `@Alternative @Priority(1)` |
+| `NoOpEvidenceDiversityAssessor` | `eidos-core/` | Plain Java -- test stub for `EvidenceDiversityAssessor` SPI |
+| `DefaultEvidenceDiversityAssessor` | `org-runtime/` | `@ApplicationScoped` -- extracts org distance + actor type from relevance snapshots |
+
+**Data flow:** `ActorTypeAttestationEnricher` (runtime) writes `attestor-type` into relevance snapshots at attestation time → `DiversityAssessmentTrustCallback` (org-runtime, implements ledger `TrustComputationCallback`) invokes `EvidenceDiversityAssessor.assess()` → result stored via `DiversityAssessmentSource.record()` → `SimpleAgentSelector` reads via `DiversityAssessmentSource.latestAssessment()` at selection time.
+
+**Evolving for future diversity dimensions.** The current `EvidenceDiversityAssessment` record covers two dimensions: unit diversity (structural) and actor type diversity (mechanism). Adding a new diversity dimension (e.g. temporal diversity -- evidence spread across time periods) requires:
+
+1. **Assessment record** -- add fields to `EvidenceDiversityAssessment`. This is a Java record, so adding fields changes all constructor call sites. Since there are no deployed instances, this is a source-compatible change with a full-build cascade fix.
+2. **Assessor** -- extend `DefaultEvidenceDiversityAssessor.assess()` to extract the new dimension's data from attestation snapshots. The assessor already iterates over all snapshots once; new dimensions add extraction logic to the same loop.
+3. **Selector component** -- add a `computeNewDimensionComponent()` method to `SimpleAgentSelector` and add its result to `computeDiversityBonus()`. Each component is an independent additive term with its own config property for the delta.
+4. **Snapshot enricher** -- if the new dimension requires data not already in the relevance snapshot, add an `LedgerAttestationEnricher` implementation (like `ActorTypeAttestationEnricher`) to write the data at attestation time.
+
+The SPI boundary (`EvidenceDiversityAssessor` → `EvidenceDiversityAssessment` → `DiversityAssessmentSource`) is intentionally a single record rather than a per-dimension extensible type. This keeps the assessment atomic -- the selector sees a consistent snapshot of all diversity dimensions for a given agent. If the number of dimensions grows beyond what a flat record supports, the record can be refactored into a composition (e.g. `UnitDiversityAssessment` + `ActorTypeDiversityAssessment` + future types) behind the same `DiversityAssessmentSource` SPI, but this is not needed for the foreseeable roadmap.
+
 ### A2A_CARD Format
 
 Machine-readable JSON format for agent-to-agent capability negotiation. Structure:
