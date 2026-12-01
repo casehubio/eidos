@@ -1,5 +1,7 @@
 package io.casehub.eidos.org.runtime.trust;
 
+import io.casehub.eidos.api.DiversityAssessmentSource;
+import io.casehub.eidos.api.EvidenceDiversityAssessment;
 import io.casehub.eidos.api.AgentDescriptor;
 import io.casehub.eidos.api.AgentMatch;
 import io.casehub.eidos.api.AgentQuery;
@@ -94,6 +96,13 @@ class TrustBeansCdiTest {
 
         @Override
         public AgentObservabilitySnapshot snapshot(String tenancyId, String agentId) {return AgentObservabilitySnapshot.EMPTY;}
+    }
+
+    @ApplicationScoped
+    static class StubDiversityAssessmentSource implements DiversityAssessmentSource {
+        @Override public void record(String tenancyId, String agentId, EvidenceDiversityAssessment assessment) {}
+        @Override public EvidenceDiversityAssessment latestAssessment(String tenancyId, String agentId) { return EvidenceDiversityAssessment.UNKNOWN; }
+        @Override public int maxObservedDistance(String tenancyId) { return 0; }
     }
 
 }
