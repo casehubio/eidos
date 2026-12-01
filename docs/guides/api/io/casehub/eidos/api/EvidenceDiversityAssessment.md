@@ -8,7 +8,7 @@
 
 ### `UNKNOWN` (`io.casehub.eidos.api.EvidenceDiversityAssessment`)
 
-### `actorTypes` (`java.util.Set<ActorType>`)
+### `actorTypeCounts` (`java.util.Map<ActorType,java.lang.Integer>`)
 
 ### `crossUnitCount` (`int`)
 
@@ -28,7 +28,7 @@
 
 ## Record Components
 
-### `actorTypes` (`java.util.Set<ActorType>`)
+### `actorTypeCounts` (`java.util.Map<ActorType,java.lang.Integer>`)
 
 ### `crossUnitCount` (`int`)
 
@@ -48,7 +48,7 @@
 
 ## Constructors
 
-### `public EvidenceDiversityAssessment(int sameUnitCount, int crossUnitCount, int unknownCount, int distinctUnitCount, double meanOrgDistance, int maxOrgDistance, java.util.Set<ActorType> actorTypes, io.casehub.eidos.api.EvidenceDiversityLevel unitDiversityLevel, java.util.List<java.lang.String> warnings)`
+### `public EvidenceDiversityAssessment(int sameUnitCount, int crossUnitCount, int unknownCount, int distinctUnitCount, double meanOrgDistance, int maxOrgDistance, java.util.Map<ActorType,java.lang.Integer> actorTypeCounts, io.casehub.eidos.api.EvidenceDiversityLevel unitDiversityLevel, java.util.List<java.lang.String> warnings)`
 
 #### Parameters
 
@@ -58,13 +58,15 @@
 - `distinctUnitCount` (`int`)
 - `meanOrgDistance` (`double`)
 - `maxOrgDistance` (`int`)
-- `actorTypes` (`java.util.Set<ActorType>`)
+- `actorTypeCounts` (`java.util.Map<ActorType,java.lang.Integer>`)
 - `unitDiversityLevel` (`io.casehub.eidos.api.EvidenceDiversityLevel`)
 - `warnings` (`java.util.List<java.lang.String>`)
 
 ## Methods
 
-### `public java.util.Set<ActorType> actorTypes()`
+### `public java.util.Map<ActorType,java.lang.Integer> actorTypeCounts()`
+
+### `public double actorTypeEvenness()`
 
 ### `public int crossUnitCount()`
 
