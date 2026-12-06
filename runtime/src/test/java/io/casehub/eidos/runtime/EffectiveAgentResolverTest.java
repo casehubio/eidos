@@ -40,15 +40,16 @@ class EffectiveAgentResolverTest {
     }
 
     @Test
-    void noOverlays_returnsAuthoredDescriptor() {
+    void noOverlays_returnsAuthoredDescriptorSameReference() {
         var registry = storeBackedRegistry();
-        registry.register(descriptor("a1"));
+        var desc = descriptor("a1");
+        registry.register(desc);
 
         var resolver = new EffectiveAgentResolver(registry, List.of());
         var result = resolver.resolve("a1", "t1");
 
         assertThat(result).isPresent();
-        assertThat(result.get().briefing()).isEqualTo("original");
+        assertThat(result.get()).isSameAs(desc);
     }
 
     @Test
