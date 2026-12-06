@@ -105,6 +105,24 @@ SPI for register, findById, and find(AgentQuery).
 - `findById(agentId, tenancyId)` -- exact lookup, returns `Optional<AgentDescriptor>`
 - `find(AgentQuery)` -- returns `List<AgentMatch>`, each carrying the matched `AgentDescriptor` + nullable `ResolvedCapability` (the declared capability that matched and the OWLS-MX `MatchDegree`). Results ordered by match quality (Exact > Plugin > Specialization) when capability is queried.
 
+### Effective (Composed) Identity
+
+`EffectiveAgentResolver` returns the agent descriptor with all registered overlays applied -- lived personality evolution, and any other composition participants.
+
+```java
+@Inject EffectiveAgentResolver resolver;
+
+// Composed view -- authored + overlays
+Optional<AgentDescriptor> effective = resolver.resolve("agent-id", "tenant-id");
+
+// Authored view -- registry only, no overlays
+Optional<AgentDescriptor> authored = agentRegistry.findById("agent-id", "tenant-id");
+```
+
+Use `resolve()` when you need the agent's current effective identity (prompt rendering, dispatch decisions). Use `findById()` when you need the authored baseline (re-registration, admin, boot path).
+
+When no overlays are registered, `resolve()` returns the authored descriptor unchanged.
+
 ### AgentQuery
 
 Query builder with factory methods:

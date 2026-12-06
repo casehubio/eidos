@@ -131,6 +131,38 @@ Sealed interface: `Exact`, `Plugin(depth)`, `Specialization(depth)`, `None`. Imp
 
 Used in `ResolvedCapability` (result of `CapabilityResolver.resolve()`) and `AgentMatch` (result of `AgentRegistry.find()`). Results ordered by match quality when capability is queried.
 
+### Identity Composition (EffectiveAgentResolver)
+
+`EffectiveAgentResolver` (`@ApplicationScoped`, concrete class) composes authored identity with registered overlays. It discovers `AgentIdentityOverlay` CDI beans, chains them in priority order (lower first, pipeline semantics), and asserts `agentId`/`tenancyId` invariance post-chain.
+
+**Implementing an overlay:**
+
+```java
+@ApplicationScoped
+public class MyOverlay implements AgentIdentityOverlay {
+
+    @Override
+    public AgentDescriptor apply(AgentDescriptor authored) {
+        // Return unchanged (same reference) if no modification needed
+        if (!shouldModify(authored)) return authored;
+        return authored.toBuilder().briefing("modified").build();
+    }
+
+    @Override
+    public int priority() { return 500; }
+}
+```
+
+**Overlay contract:**
+- Return the input descriptor unchanged (same object reference) if no modification is needed
+- Lower priority values run first; duplicate priorities cause fail-fast startup error
+- Pipeline semantics: each overlay receives the output of the previous overlay
+- Never mutate `agentId` or `tenancyId` -- the resolver asserts invariance and throws `IllegalStateException`
+
+**Disposition-only overlays:** Use `LivedDispositionSource` (narrow typed facade) instead of `AgentIdentityOverlay` directly. `DispositionOverlayAdapter` automatically bridges any `LivedDispositionSource` bean into the overlay chain at priority 1000.
+
+**CDI ladder:** No `@DefaultBean` needed. When no overlays are registered, the resolver returns the authored descriptor unchanged.
+
 ### Agent Selection and Diversity Assessment
 
 `SimpleAgentSelector` (`@ApplicationScoped`) implements `AgentSelector` SPI. Selection pipeline: health filter → trust scoring → diversity bonus → rank by composite score.
