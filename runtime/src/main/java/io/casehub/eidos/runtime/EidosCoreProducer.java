@@ -16,7 +16,6 @@ import io.casehub.eidos.api.DispositionProfileListener;
 import io.casehub.eidos.api.DispositionSignalStore;
 import io.casehub.eidos.api.GoalEvolution;
 import io.casehub.eidos.api.GoalSignalStore;
-import io.casehub.eidos.api.LivedDispositionSource;
 import io.casehub.eidos.api.OrgAwareDispatch;
 import io.casehub.eidos.api.RenderedPromptCache;
 import io.casehub.eidos.api.RoleHealth;
@@ -45,7 +44,6 @@ import io.casehub.eidos.core.health.NoOpDispositionProfileListener;
 import io.casehub.eidos.core.health.NoOpDispositionSignalStore;
 import io.casehub.eidos.core.health.NoOpGoalEvolution;
 import io.casehub.eidos.core.health.NoOpGoalSignalStore;
-import io.casehub.eidos.core.health.NoOpLivedDispositionSource;
 import io.casehub.eidos.core.health.NoOpRoleHealth;
 import io.casehub.eidos.core.health.NoOpRoleHoldCycleStore;
 import io.casehub.eidos.core.health.NoOpRoleTransitionAdvisor;
@@ -122,12 +120,6 @@ public class EidosCoreProducer {
     @Produces @DefaultBean
     DispositionProfileListener dispositionProfileListener() {
         return new NoOpDispositionProfileListener();
-    }
-
-    @Produces
-    @DefaultBean
-    LivedDispositionSource livedDispositionSource() {
-        return new NoOpLivedDispositionSource();
     }
 
 
