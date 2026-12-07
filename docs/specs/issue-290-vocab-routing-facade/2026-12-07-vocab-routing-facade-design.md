@@ -183,7 +183,10 @@ AgentRoutingRequest
          │
          ▼
 ┌─────────────────────────┐
-│ 4b. Health filter       │  For each remaining agent, probe CapabilityHealth.
+│ 4b. Health filter       │  For each remaining agent:
+│                         │    - Capability tag from resolvedCapability.capability().name()
+│                         │      or request capabilityName; if both null → skip (agent passes)
+│                         │    - Probe CapabilityHealth with resolved tag
 │                         │  Pass: Ready, Degraded, EpistemicallyWeak, BehavioralViolation
 │                         │  Filter out: Overloaded, Unavailable, Excluded
 │                         │  Runs for BOTH route() and routeAll().
@@ -229,6 +232,8 @@ For each axis in `dispositionPreferences`:
 4. If `vocabUriForAxis` returns a URI: call `VocabularyRegistry.match(vocabUri, agentTerm, requestedTerm)` for subsumption
 5. If `vocabUriForAxis` returns empty: fall back to **string-exact comparison** — `Exact` if the agent's primary term equals the requested value, `None` otherwise. This is the natural degradation path for vocabulary-ungrounded disposition values (consistent with how Agency currently does `"collaborative".equals(actual)`)
 6. If the match result is `MatchDegree.None` (agent declares a value that is semantically incompatible): **filtered out**
+
+Unlike interaction type filtering (step 3), **Specialization passes for disposition.** An agent declaring a more specific value than requested is compatible, not insufficient — if the request asks for `"cooperative"` and the agent declares `"collaborative"` (which specializes cooperative), the agent IS cooperative, just more specifically. This is the opposite of interaction types, where an agent declaring QUERY (specializing DIRECTIVE) cannot handle all DIRECTIVE subtypes.
 
 This applies the same open-world semantics as interaction type absence ("no declaration" = pass). Only agents that **declare** an incompatible value are filtered. Consumers can inspect `AgentRoutingMetadata.dispositionMatches()` to distinguish matched axes (non-null `MatchDegree`) from undeclared axes (`null`) and make their own policy decisions.
 
@@ -323,7 +328,8 @@ switch (result) {
   - Interaction type filtering (with and without vocabulary grounding)
   - Disposition filtering + scoring (subsumption, absent values, partial axis matches)
   - Epistemic score extraction
-  - routeAll ordering
+  - Health filtering (tag resolution from resolvedCapability/request, null-tag pass-through)
+  - routeAll ordering (by match quality when capability queried, by agent ID otherwise)
 - **Integration tests (examples/):** End-to-end scenario combining all three dimensions with registered vocabularies
 
 ---
