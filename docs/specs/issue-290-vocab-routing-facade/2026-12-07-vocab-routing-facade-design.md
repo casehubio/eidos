@@ -30,6 +30,7 @@ Builder record carrying all optional filtering dimensions. `tenancyId` is requir
 ```java
 public record AgentRoutingRequest(
     String tenancyId,          // required
+    String slot,               // optional — slot-based filtering
     String capabilityName,     // optional — capability to match
     String interactionType,    // optional — required interaction type (vocabulary-aware)
     String taskDomain,         // optional — epistemic domain pre-filter
@@ -47,6 +48,7 @@ Builder follows existing eidos conventions (`AgentCapability.Builder`, `AgentDis
 ```java
 AgentRoutingRequest.builder()
     .tenancyId("tenant-1")
+    .slot("legal-review")
     .capability("code-review")
     .interactionType("QUERY")
     .taskDomain("java")
@@ -78,6 +80,13 @@ public sealed interface AgentRoutingResult {
         EscalationKind kind,
         String reason
     ) implements AgentRoutingResult {}
+
+    /** Returned by routeAll() — passed all filters but not trust-scored. */
+    record Candidate(
+        AgentDescriptor agent,
+        ResolvedCapability resolvedCapability,
+        AgentRoutingMetadata metadata
+    ) implements AgentRoutingResult {}
 }
 ```
 
@@ -102,12 +111,12 @@ public record AgentRoutingMetadata(
 ```java
 public interface AgentRouter {
     AgentRoutingResult route(AgentRoutingRequest request);
-    List<AgentRoutingResult> routeAll(AgentRoutingRequest request);
+    List<AgentRoutingResult.Candidate> routeAll(AgentRoutingRequest request);
 }
 ```
 
 - `route()` — returns the single best match, or `NoneAvailable`/`Escalated`. Runs the full pipeline including `AgentSelector.select()` for trust-scored final selection.
-- `routeAll()` — returns all agents that pass the filtering pipeline (steps 1-4), ranked by capability match quality (best first). Each entry carries `AgentRoutingMetadata` but `trustScore` and `diversityBonus` are 0.0 (trust scoring is an `AgentSelector` concern, and the selector API returns a single winner). Empty list when none qualify. Consumers who need trust-scored selection use `route()`. Consumers who need a list of capable agents (for fan-out, delegation offers, or UI display) use `routeAll()`.
+- `routeAll()` — returns all agents that pass the filtering pipeline (steps 1-4) as `Candidate` records, ranked by capability match quality (best first). `Candidate` carries `AgentRoutingMetadata` but intentionally omits trust fields — trust scoring is a selection concern, not a filtering concern. This distinction is type-safe: consumers cannot confuse "trust not computed" with "trust score is zero." Empty list when none qualify. Consumers who need trust-scored selection use `route()`. Consumers who need a list of capable agents (for fan-out, delegation offers, or UI display) use `routeAll()`.
 
 ---
 
@@ -123,7 +132,7 @@ AgentRoutingRequest
     ▼
 ┌─────────────────────────┐
 │ 1. Build AgentQuery     │  Translate AgentRoutingRequest fields to AgentQuery
-│    from request         │  (capabilityName, tenancyId, taskDomain, goalName, maxDepth)
+│    from request         │  (slot, capabilityName, tenancyId, taskDomain, goalName, maxDepth)
 └────────┬────────────────┘
          │
          ▼
@@ -134,17 +143,22 @@ AgentRoutingRequest
          │
          ▼
 ┌─────────────────────────┐
-│ 2b. Resolve effective   │  For each AgentMatch, apply EffectiveAgentResolver
-│     descriptors         │  overlay chain to get the runtime-effective identity.
-│                         │  Overlays can modify disposition, capabilities, etc.
-│                         │  Steps 3-4 operate on effective descriptors.
+│ 2b. Resolve effective   │  For each AgentMatch, call
+│     descriptors         │  effectiveAgentResolver.applyOverlays(match.descriptor())
+│                         │  to get the runtime-effective identity. Reconstruct:
+│                         │  new AgentMatch(effectiveDesc, match.resolvedCapability())
+│                         │  All subsequent steps (3-5) operate on effective descriptors.
 └────────┬────────────────┘
          │
          ▼
 ┌─────────────────────────┐
 │ 3. Interaction type     │  If interactionType specified:
-│    filter               │  For each AgentMatch, check resolved capability's
-│                         │  supportedInteractions via VocabularyRegistry.match()
+│    filter               │  For each AgentMatch:
+│                         │    - resolvedCapability != null: check its supportedInteractions
+│                         │    - resolvedCapability == null: check ALL agent capabilities
+│                         │  Match via VocabularyRegistry.match()
+│                         │  Only Exact and Plugin degrees pass (not Specialization)
+│                         │  Absent supportedInteractions on a capability = pass (open-world)
 │                         │  Remove agents with no matching interaction type
 └────────┬────────────────┘
          │
@@ -152,12 +166,12 @@ AgentRoutingRequest
 ┌─────────────────────────┐
 │ 4. Disposition filter   │  If dispositionPreferences specified:
 │    + scoring            │  For each remaining agent, for each requested axis:
-│                         │    - Resolve vocab URI via descriptor.vocabUriForAxis()
-│                         │    - Match requested value against agent's primary term
-│                         │      using VocabularyRegistry.match()
 │                         │    - Absent axis (agent has no value): pass with null
 │                         │      MatchDegree in metadata (open-world assumption)
-│                         │    - Present axis with None match: filtered out
+│                         │    - Present axis: resolve vocab URI via vocabUriForAxis()
+│                         │      • URI present: VocabularyRegistry.match() subsumption
+│                         │      • URI absent: string-exact comparison (Exact or None)
+│                         │    - Match result None: filtered out
 │                         │  Capture per-axis MatchDegree in AgentRoutingMetadata
 │                         │  (null = axis not declared by agent, not a filter-out)
 └────────┬────────────────┘
@@ -181,25 +195,32 @@ When `taskDomain` is specified and the selected agent has `epistemicDomains` on 
 
 ### Interaction Type Matching
 
-Uses `VocabularyRegistry.match()` with the interaction type vocabulary URI (`urn:casehub:vocab:interaction-type`). This means requesting `QUERY` will match agents declaring `DIRECTIVE` (since QUERY specializes DIRECTIVE in the Searle hierarchy). The match degree is captured in `AgentRoutingMetadata.interactionTypeMatch()`.
+Uses `VocabularyRegistry.match(vocabUri, agentDeclaredValue, requestedValue)` with the interaction type vocabulary URI (`urn:casehub:vocab:interaction-type`).
 
-If a capability has no `supportedInteractions` declared, it passes the filter — absence means "supports all interaction types" (open-world assumption, consistent with how eidos treats absent fields).
+**Only `Exact` and `Plugin` match degrees pass.** Plugin means the agent declares a broader interaction type than requested — the agent can handle the request and more (e.g., agent declares `DIRECTIVE`, request is `QUERY` → Plugin(1) because DIRECTIVE subsumes QUERY). Specialization means the agent declares a narrower type than requested — the agent handles only a subset (e.g., agent declares `QUERY`, request is `DIRECTIVE` → Specialization(1)) and is **filtered out**. This prevents routing a DIRECTIVE request to an agent that only handles QUERY interactions.
+
+When `capabilityName` is null (no resolved capability), the filter checks **all capabilities** on the agent's descriptor: if any capability has a `supportedInteractions` list containing a passing match (Exact or Plugin), the agent passes. The best match degree across all capabilities is captured in `AgentRoutingMetadata.interactionTypeMatch()`.
+
+If a capability has no `supportedInteractions` declared, it passes the filter — absence means "supports all interaction types" (open-world assumption, consistent with how eidos treats absent fields). When an agent passes solely due to absent `supportedInteractions`, `interactionTypeMatch` in metadata is `null`.
 
 ### Disposition Matching
 
 For each axis in `dispositionPreferences`:
 
-1. Resolve the vocabulary URI for that axis on the candidate's descriptor via `vocabUriForAxis(axis)`
-2. Get the agent's primary term for that axis via `descriptor.disposition().primaryTerm(axis)`
-3. If the agent has no value on that axis: **pass** — the axis entry in `AgentRoutingMetadata.dispositionMatches()` is `null` (open-world assumption: absent means "no information," not "incompatible")
-4. If the agent has a value: call `VocabularyRegistry.match(vocabUri, agentTerm, requestedTerm)` for subsumption
-5. If the match result is `MatchDegree.None` (agent declares a value that is semantically incompatible): **filtered out**
+1. Get the agent's primary term for that axis via `descriptor.disposition().primaryTerm(axis)`
+2. If the agent has no value on that axis: **pass** — the axis entry in `AgentRoutingMetadata.dispositionMatches()` is `null` (open-world assumption: absent means "no information," not "incompatible")
+3. Resolve the vocabulary URI for that axis on the candidate's descriptor via `vocabUriForAxis(axis)`
+4. If `vocabUriForAxis` returns a URI: call `VocabularyRegistry.match(vocabUri, agentTerm, requestedTerm)` for subsumption
+5. If `vocabUriForAxis` returns empty: fall back to **string-exact comparison** — `Exact` if the agent's primary term equals the requested value, `None` otherwise. This is the natural degradation path for vocabulary-ungrounded disposition values (consistent with how Agency currently does `"collaborative".equals(actual)`)
+6. If the match result is `MatchDegree.None` (agent declares a value that is semantically incompatible): **filtered out**
 
 This applies the same open-world semantics as interaction type absence ("no declaration" = pass). Only agents that **declare** an incompatible value are filtered. Consumers can inspect `AgentRoutingMetadata.dispositionMatches()` to distinguish matched axes (non-null `MatchDegree`) from undeclared axes (`null`) and make their own policy decisions.
 
 ### EffectiveAgentResolver Integration
 
-Steps 3-4 operate on **effective** descriptors — after `EffectiveAgentResolver` has applied all `AgentIdentityOverlay` chains. This ensures that tenancy-specific disposition overrides, lived disposition adaptations, and other overlay modifications are reflected in routing decisions. Without this, an overlay that changes an agent's disposition value would have no effect on disposition-filtered routing.
+Steps 3-5 operate on **effective** descriptors — after `EffectiveAgentResolver` has applied all `AgentIdentityOverlay` chains. The router calls `effectiveAgentResolver.applyOverlays(descriptor)` — a new public method on `EffectiveAgentResolver` that applies the overlay chain to an already-fetched descriptor. The existing `resolve(agentId, tenancyId)` re-queries the registry internally via `findById()`, which creates N+1 registry queries when the router already has descriptors from step 2. Exposing `applyOverlays` eliminates this redundancy with zero additional registry queries.
+
+The router then reconstructs `AgentMatch` records with effective descriptors: `new AgentMatch(effectiveDesc, match.resolvedCapability())`. This ensures that **all subsequent pipeline steps, including `AgentSelector.select()` in step 5**, see overlay-modified identity. Without this reconstruction, the selector's health filtering and trust scoring would operate on pre-overlay descriptors — the router and selector would disagree about an agent's identity.
 
 ### CDI Wiring
 
@@ -225,7 +246,7 @@ public class DefaultAgentRouter implements AgentRouter {
 }
 ```
 
-No `@DefaultBean` — this is a concrete `@ApplicationScoped`. Consumers displace it with `@Alternative @Priority(1)` following the standard eidos pattern. The routing module (`casehub-eidos-routing`) can later provide an `EngineAwareAgentRouter` if engine-specific logic is needed.
+No `@DefaultBean` — this is a concrete `@ApplicationScoped`. Consumers displace it with `@Alternative @Priority(1)` following the standard eidos pattern. The engine's routing module (`casehub-eidos-routing` in casehub-engine) can later provide an `EngineAwareAgentRouter` if engine-specific logic is needed — importing the `AgentRouter` SPI from eidos-api and providing its own implementation, following the same pattern as `EngineAwareAgentSelector`.
 
 ---
 
@@ -301,4 +322,4 @@ switch (result) {
 - `docs/protocols/casehub/platform-api-scope.md` — eidos types stay in eidos-api
 - `docs/protocols/casehub/eidos-spi-agent-scope-requires-tenancy-id.md` — tenancyId required on agent-scoped methods
 - casehubio/eidos#290 — issue describing the routing facade
-- casehubio/eidos#288 — InteractionTypeTerm vocabulary (dependency)
+- casehubio/eidos#288 — InteractionTypeTerm vocabulary (CLOSED — dependency satisfied, `InteractionTypeTerm` exists in `vocab/`)
