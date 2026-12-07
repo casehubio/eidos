@@ -134,6 +134,14 @@ AgentRoutingRequest
          │
          ▼
 ┌─────────────────────────┐
+│ 2b. Resolve effective   │  For each AgentMatch, apply EffectiveAgentResolver
+│     descriptors         │  overlay chain to get the runtime-effective identity.
+│                         │  Overlays can modify disposition, capabilities, etc.
+│                         │  Steps 3-4 operate on effective descriptors.
+└────────┬────────────────┘
+         │
+         ▼
+┌─────────────────────────┐
 │ 3. Interaction type     │  If interactionType specified:
 │    filter               │  For each AgentMatch, check resolved capability's
 │                         │  supportedInteractions via VocabularyRegistry.match()
@@ -147,8 +155,11 @@ AgentRoutingRequest
 │                         │    - Resolve vocab URI via descriptor.vocabUriForAxis()
 │                         │    - Match requested value against agent's primary term
 │                         │      using VocabularyRegistry.match()
-│                         │    - Filter out agents with None on any axis
+│                         │    - Absent axis (agent has no value): pass with null
+│                         │      MatchDegree in metadata (open-world assumption)
+│                         │    - Present axis with None match: filtered out
 │                         │  Capture per-axis MatchDegree in AgentRoutingMetadata
+│                         │  (null = axis not declared by agent, not a filter-out)
 └────────┬────────────────┘
          │
          ▼
@@ -180,10 +191,15 @@ For each axis in `dispositionPreferences`:
 
 1. Resolve the vocabulary URI for that axis on the candidate's descriptor via `vocabUriForAxis(axis)`
 2. Get the agent's primary term for that axis via `descriptor.disposition().primaryTerm(axis)`
-3. If the agent has no value on that axis, treat as `MatchDegree.None` (filtered out)
-4. Otherwise, call `VocabularyRegistry.match(vocabUri, agentTerm, requestedTerm)` for subsumption
+3. If the agent has no value on that axis: **pass** — the axis entry in `AgentRoutingMetadata.dispositionMatches()` is `null` (open-world assumption: absent means "no information," not "incompatible")
+4. If the agent has a value: call `VocabularyRegistry.match(vocabUri, agentTerm, requestedTerm)` for subsumption
+5. If the match result is `MatchDegree.None` (agent declares a value that is semantically incompatible): **filtered out**
 
-Agents with `MatchDegree.None` on **any** requested axis are filtered out. This is intentional — consumers who want loose matching omit axes from the request.
+This applies the same open-world semantics as interaction type absence ("no declaration" = pass). Only agents that **declare** an incompatible value are filtered. Consumers can inspect `AgentRoutingMetadata.dispositionMatches()` to distinguish matched axes (non-null `MatchDegree`) from undeclared axes (`null`) and make their own policy decisions.
+
+### EffectiveAgentResolver Integration
+
+Steps 3-4 operate on **effective** descriptors — after `EffectiveAgentResolver` has applied all `AgentIdentityOverlay` chains. This ensures that tenancy-specific disposition overrides, lived disposition adaptations, and other overlay modifications are reflected in routing decisions. Without this, an overlay that changes an agent's disposition value would have no effect on disposition-filtered routing.
 
 ### CDI Wiring
 
@@ -194,14 +210,17 @@ public class DefaultAgentRouter implements AgentRouter {
     private final AgentRegistry registry;
     private final AgentSelector selector;
     private final VocabularyRegistry vocabularyRegistry;
+    private final EffectiveAgentResolver effectiveAgentResolver;
 
     @Inject
     public DefaultAgentRouter(AgentRegistry registry,
                               AgentSelector selector,
-                              VocabularyRegistry vocabularyRegistry) {
+                              VocabularyRegistry vocabularyRegistry,
+                              EffectiveAgentResolver effectiveAgentResolver) {
         this.registry = registry;
         this.selector = selector;
         this.vocabularyRegistry = vocabularyRegistry;
+        this.effectiveAgentResolver = effectiveAgentResolver;
     }
 }
 ```
