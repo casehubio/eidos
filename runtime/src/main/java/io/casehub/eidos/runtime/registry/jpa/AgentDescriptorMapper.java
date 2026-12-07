@@ -18,7 +18,6 @@ import jakarta.inject.Inject;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @ApplicationScoped
 class AgentDescriptorMapper {
@@ -106,28 +105,30 @@ class AgentDescriptorMapper {
                 readJson(c.outputTypes, new TypeReference<List<String>>() {}),
                 readJson(c.tags, new TypeReference<List<String>>() {}),
                 readJson(c.epistemicDomains, new TypeReference<Map<String, Double>>() {}),
-                c.excludedDomains
+                c.excludedDomains,
+                readJson(c.supportedInteractions, new TypeReference<List<String>>() {})
         );
     }
 
     private AgentCapabilityEntity toCapabilityEntity(AgentCapability c, AgentDescriptorEntity parent) {
         var e = new AgentCapabilityEntity();
-        e.descriptor           = parent;
-        e.agentId              = parent.agentId;
-        e.tenancyId            = parent.tenancyId;
-        e.name                 = c.name();
-        e.description          = c.description();
-        e.capabilityVocabulary = c.capabilityVocabulary();
-        e.qualityHint          = c.qualityHint();
-        e.latencyHintP50Ms     = c.latencyHintP50Ms();
-        e.costHint             = c.costHint();
-        e.modelRef             = c.modelRef();
-        e.model                = writeJson(c.model());
-        e.inputTypes           = writeJson(c.inputTypes());
-        e.outputTypes          = writeJson(c.outputTypes());
-        e.tags                 = writeJson(c.tags());
-        e.epistemicDomains     = writeJson(c.epistemicDomains());
-        e.excludedDomains      = c.excludedDomains();
+        e.descriptor            = parent;
+        e.agentId               = parent.agentId;
+        e.tenancyId             = parent.tenancyId;
+        e.name                  = c.name();
+        e.description           = c.description();
+        e.capabilityVocabulary  = c.capabilityVocabulary();
+        e.qualityHint           = c.qualityHint();
+        e.latencyHintP50Ms      = c.latencyHintP50Ms();
+        e.costHint              = c.costHint();
+        e.modelRef              = c.modelRef();
+        e.model                 = writeJson(c.model());
+        e.inputTypes            = writeJson(c.inputTypes());
+        e.outputTypes           = writeJson(c.outputTypes());
+        e.tags                  = writeJson(c.tags());
+        e.epistemicDomains      = writeJson(c.epistemicDomains());
+        e.excludedDomains       = c.excludedDomains();
+        e.supportedInteractions = writeJson(c.supportedInteractions());
         return e;
     }
 

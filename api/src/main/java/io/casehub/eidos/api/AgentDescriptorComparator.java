@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 public final class AgentDescriptorComparator {
 
     static final int COMPARED_FIELD_COUNT = 29;
-    static final int COMPARED_CAPABILITY_FIELD_COUNT = 12;
+    static final int COMPARED_CAPABILITY_FIELD_COUNT = 13;
     static final int COMPARED_DISPOSITION_FIELD_COUNT = 12;
     static final int COMPARED_GOAL_FIELD_COUNT = 7;
     static final int COMPARED_CONSTRAINT_FIELD_COUNT = 3;
@@ -125,7 +125,7 @@ public final class AgentDescriptorComparator {
     }
 
     private static void compareCapability(List<FieldDrift> drifts, String capName,
-                                           AgentCapability desired, AgentCapability actual) {
+                                          AgentCapability desired, AgentCapability actual) {
         String prefix = "capabilities[" + capName + "].";
         compareField(drifts, prefix + "description", desired.description(), actual.description());
         compareField(drifts, prefix + "capabilityVocabulary", desired.capabilityVocabulary(), actual.capabilityVocabulary());
@@ -139,6 +139,7 @@ public final class AgentDescriptorComparator {
         compareField(drifts, prefix + "excludedDomains", desired.excludedDomains(), actual.excludedDomains());
         compareField(drifts, prefix + "modelRef", desired.modelRef(), actual.modelRef());
         compareField(drifts, prefix + "model", desired.model(), actual.model());
+        compareField(drifts, prefix + "supportedInteractions", desired.supportedInteractions(), actual.supportedInteractions());
     }
 
     private static void compareGoals(List<FieldDrift> drifts,

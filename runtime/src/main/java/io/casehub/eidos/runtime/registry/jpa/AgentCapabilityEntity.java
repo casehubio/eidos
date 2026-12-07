@@ -63,6 +63,9 @@ public class AgentCapabilityEntity {
     String tags;
     @Column(name = "epistemic_domains", columnDefinition = "TEXT")
     String epistemicDomains;
+    @Column(name = "supported_interactions", columnDefinition = "TEXT")
+    String supportedInteractions;
+
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "agent_capability_excluded_domain",

@@ -356,4 +356,43 @@ class AgentCapabilityTest {
             AgentCapability.builder().name("review").description("desc‮text").build())
             .isInstanceOf(AgentValidationException.class);
     }
+
+// ── supportedInteractions (optional) ──────────────────────────────────────
+
+    @Test
+    void supportedInteractions_via_builder() {
+        var cap = AgentCapability.builder()
+                                 .name("review")
+                                 .supportedInteractions(List.of("query", "response"))
+                                 .build();
+        assertThat(cap.supportedInteractions()).containsExactly("query", "response");
+    }
+
+    @Test
+    void supportedInteractions_defaults_to_null() {
+        var cap = AgentCapability.builder().name("review").build();
+        assertThat(cap.supportedInteractions()).isNull();
+    }
+
+    @Test
+    void supportedInteractions_blank_item_throws() {
+        assertThatThrownBy(() ->
+                                   AgentCapability.builder()
+                                                  .name("review")
+                                                  .supportedInteractions(List.of("query", "  "))
+                                                  .build())
+                .isInstanceOf(AgentValidationException.class)
+                .satisfies(ex -> assertThat(((AgentValidationException) ex).fieldName())
+                                         .isEqualTo("supportedInteractions[1]"));
+    }
+
+    @Test
+    void supportedInteractions_item_exceeds_max_throws() {
+        assertThatThrownBy(() ->
+                                   AgentCapability.builder()
+                                                  .name("review")
+                                                  .supportedInteractions(List.of("x".repeat(201)))
+                                                  .build())
+                .isInstanceOf(AgentValidationException.class);
+    }
 }
