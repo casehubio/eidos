@@ -11,3 +11,4 @@
 | [2026-11-30-mdp03-not-all-diversity-is-equal.md](2026-11-30-mdp03-not-all-diversity-is-equal.md) | 2026-11-30 | Weighted actor type boundaries — not all type transitions are equally epistemically significant |
 | [2026-12-01-mdp01-not-all-diversity-is-equal.md](2026-12-01-mdp01-not-all-diversity-is-equal.md) | 2026-12-01 | Bulla O evenness metric scales actor type diversity bonus by distribution balance — 50:1 imbalance now 25x less than 25:25 |
 | [2026-12-06-mdp01-composed-agent-identity.md](2026-12-06-mdp01-composed-agent-identity.md) | 2026-12-06 | EffectiveAgentResolver SPI: general-purpose overlay composition replacing findEffective(), with LivedDispositionSource preserved as a typed facade |
+| [2026-12-07-mdp01-the-feature-nobody-uses.md](2026-12-07-mdp01-the-feature-nobody-uses.md) | 2026-12-07 | Roadmap research: eidos consumers barely use its rich signals; speech act taxonomy from qhorus is the highest-impact next move |
