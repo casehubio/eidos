@@ -89,6 +89,8 @@ public class AnnotatedAgentConfig {
         public String[]                tags;
         public EpistemicDomainConfig[] epistemicDomains;
         public String[]                excludedDomains;
+        public String[]                supportedInteractions;
+
         public String                  modelRef;
         public String                  modelTier;
         public String[]                modelCapabilities;

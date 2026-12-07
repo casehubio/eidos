@@ -8,13 +8,13 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.casehub.eidos.api.AgentCapability;
 import io.casehub.eidos.api.AgentConstraint;
 import io.casehub.eidos.api.AgentDescriptor;
-import io.casehub.eidos.api.ProviderConfig;
 import io.casehub.eidos.api.AgentDisposition;
-import io.casehub.eidos.api.AgentVoiceProfile;
 import io.casehub.eidos.api.AgentGoal;
+import io.casehub.eidos.api.AgentVoiceProfile;
 import io.casehub.eidos.api.ConstraintSeverity;
 import io.casehub.eidos.api.DispositionAxis;
 import io.casehub.eidos.api.GoalPriority;
+import io.casehub.eidos.api.ProviderConfig;
 import io.casehub.eidos.api.TemplateRef;
 import io.casehub.eidos.api.Visibility;
 
@@ -129,36 +129,47 @@ public class AgentDescriptorDeserializer extends JsonDeserializer<AgentDescripto
 
     private AgentCapability deserializeCapability(JsonNode node) {
         var b = new AgentCapability.Builder().name(node.get("name").asText());
-        if (node.has("description")) b.description(node.get("description").asText());
-        if (node.has("capabilityVocabulary")) b.capabilityVocabulary(node.get("capabilityVocabulary").asText());
-        if (node.has("qualityHint")) b.qualityHint(node.get("qualityHint").asDouble());
-        if (node.has("latencyHintP50Ms")) b.latencyHintP50Ms(node.get("latencyHintP50Ms").asLong());
-        if (node.has("costHint")) b.costHint(node.get("costHint").asText());
-        if (node.has("inputTypes")) b.inputTypes(stringList(node.get("inputTypes")));
-        if (node.has("outputTypes")) b.outputTypes(stringList(node.get("outputTypes")));
-        if (node.has("tags")) b.tags(stringList(node.get("tags")));
+        if (node.has("description")) {b.description(node.get("description").asText());}
+        if (node.has("capabilityVocabulary")) {b.capabilityVocabulary(node.get("capabilityVocabulary").asText());}
+        if (node.has("qualityHint")) {b.qualityHint(node.get("qualityHint").asDouble());}
+        if (node.has("latencyHintP50Ms")) {b.latencyHintP50Ms(node.get("latencyHintP50Ms").asLong());}
+        if (node.has("costHint")) {b.costHint(node.get("costHint").asText());}
+        if (node.has("inputTypes")) {b.inputTypes(stringList(node.get("inputTypes")));}
+        if (node.has("outputTypes")) {b.outputTypes(stringList(node.get("outputTypes")));}
+        if (node.has("tags")) {b.tags(stringList(node.get("tags")));}
         if (node.has("epistemicDomains")) {
             var map = new LinkedHashMap<String, Double>();
             node.get("epistemicDomains").fields().forEachRemaining(e ->
-                map.put(e.getKey(), e.getValue().asDouble()));
+                                                                           map.put(e.getKey(), e.getValue().asDouble()));
             b.epistemicDomains(map);
         }
-        if (node.has("excludedDomains")) b.excludedDomains(new LinkedHashSet<>(stringList(node.get("excludedDomains"))));
+        if (node.has("excludedDomains")) {
+            b.excludedDomains(new LinkedHashSet<>(stringList(node.get("excludedDomains"))));
+        }
+        if (node.has("supportedInteractions")) {b.supportedInteractions(stringList(node.get("supportedInteractions")));}
         if (node.has("model")) {
             var modelNode = node.get("model");
             if (modelNode.isTextual()) {
                 b.modelRef(modelNode.asText());
             } else if (modelNode.isObject()) {
                 var qb = io.casehub.platform.api.model.ModelQuery.builder();
-                if (modelNode.has("vendor")) qb.vendor(modelNode.get("vendor").asText());
-                if (modelNode.has("family")) qb.family(modelNode.get("family").asText());
-                if (modelNode.has("tier")) qb.tier(io.casehub.platform.api.model.ModelTier.valueOf(modelNode.get("tier").asText()));
-                if (modelNode.has("capabilities")) qb.requiredCapabilities(new LinkedHashSet<>(stringList(modelNode.get("capabilities"))));
-                if (modelNode.has("locality")) qb.locality(io.casehub.platform.api.model.ModelLocality.valueOf(modelNode.get("locality").asText()));
-                if (modelNode.has("max-cost")) qb.maxCostTier(io.casehub.platform.api.model.CostTier.valueOf(modelNode.get("max-cost").asText()));
-                if (modelNode.has("min-context")) qb.minContextWindow(modelNode.get("min-context").asInt());
-                if (modelNode.has("min-output")) qb.minMaxOutput(modelNode.get("min-output").asInt());
-                if (modelNode.has("prefer-vendor")) qb.preferVendor(modelNode.get("prefer-vendor").asText());
+                if (modelNode.has("vendor")) {qb.vendor(modelNode.get("vendor").asText());}
+                if (modelNode.has("family")) {qb.family(modelNode.get("family").asText());}
+                if (modelNode.has("tier")) {
+                    qb.tier(io.casehub.platform.api.model.ModelTier.valueOf(modelNode.get("tier").asText()));
+                }
+                if (modelNode.has("capabilities")) {
+                    qb.requiredCapabilities(new LinkedHashSet<>(stringList(modelNode.get("capabilities"))));
+                }
+                if (modelNode.has("locality")) {
+                    qb.locality(io.casehub.platform.api.model.ModelLocality.valueOf(modelNode.get("locality").asText()));
+                }
+                if (modelNode.has("max-cost")) {
+                    qb.maxCostTier(io.casehub.platform.api.model.CostTier.valueOf(modelNode.get("max-cost").asText()));
+                }
+                if (modelNode.has("min-context")) {qb.minContextWindow(modelNode.get("min-context").asInt());}
+                if (modelNode.has("min-output")) {qb.minMaxOutput(modelNode.get("min-output").asInt());}
+                if (modelNode.has("prefer-vendor")) {qb.preferVendor(modelNode.get("prefer-vendor").asText());}
                 b.model(qb.build());
             }
         }

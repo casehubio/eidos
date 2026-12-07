@@ -50,6 +50,7 @@ class AgentDescriptorDeserializerTest {
                   java: 0.95
                   rust: 0.3
                 excludedDomains: [cobol]
+                supportedInteractions: [query, response]
             goals:
               - name: ensure-quality
                 description: Ensure code quality
@@ -96,6 +97,7 @@ class AgentDescriptorDeserializerTest {
         assertThat(d.capabilities().get(0).tags()).containsExactly("quality");
         assertThat(d.capabilities().get(0).epistemicDomains()).containsEntry("java", 0.95);
         assertThat(d.capabilities().get(0).excludedDomains()).containsExactly("cobol");
+        assertThat(d.capabilities().get(0).supportedInteractions()).containsExactly("query", "response");
         assertThat(d.goals()).hasSize(1);
         assertThat(d.goals().get(0).name()).isEqualTo("ensure-quality");
         assertThat(d.goals().get(0).capabilities()).containsExactly("review");

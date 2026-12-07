@@ -48,6 +48,7 @@ CREATE TABLE agent_capability (
     output_types        TEXT,
     tags                TEXT,
     epistemic_domains   TEXT,
+    supported_interactions TEXT,
     UNIQUE (descriptor_id, name)
 );
 CREATE INDEX idx_agent_capability_name ON agent_capability(name);

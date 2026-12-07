@@ -167,6 +167,9 @@ public class EidosAnnotationsRecorder {
                 if (cap.excludedDomains != null && cap.excludedDomains.length > 0) {
                     cb.excludedDomains(Set.of(cap.excludedDomains));
                 }
+                if (cap.supportedInteractions != null && cap.supportedInteractions.length > 0) {
+                    cb.supportedInteractions(List.of(cap.supportedInteractions));
+                }
                 if (notEmpty(cap.modelRef)) {
                     cb.modelRef(cap.modelRef);
                 } else if (notEmpty(cap.modelTier)) {

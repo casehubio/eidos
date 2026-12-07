@@ -441,6 +441,8 @@ class EidosAnnotationsProcessor {
                 }
                 var exd = ann.value("excludedDomains");
                 cap.excludedDomains        = exd != null ? exd.asStringArray() : new String[0];
+                var si = ann.value("supportedInteractions");
+                cap.supportedInteractions  = si != null ? si.asStringArray() : new String[0];
                 cap.modelRef               = stringValue(ann, "model");
                 cap.modelTier              = stringValue(ann, "modelTier");
                 var mc = ann.value("modelCapabilities");
