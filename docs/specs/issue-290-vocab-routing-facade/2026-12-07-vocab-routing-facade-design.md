@@ -1,0 +1,285 @@
+# Vocabulary-Aware Routing Facade — Design Spec
+
+**Issue:** casehubio/eidos#290
+**Branch:** issue-290-vocab-routing-facade
+**Date:** 2026-12-07
+
+---
+
+## Problem
+
+Eidos offers vocabulary-grounded subsumption matching (`MatchDegree`), epistemic domain scoring, interaction type vocabularies, and disposition-sensitive agent identity. Consumers barely use it:
+
+- **Qhorus** calls `AgentRegistry.find()` + `AgentSelector.select()` only. Ignores epistemic domains, interaction types, disposition.
+- **Agency** does string-exact disposition matching (`"collaborative".equals(actual)`) when vocabulary subsumption exists.
+
+The gap between what eidos offers and what consumers use is the biggest missed opportunity. The primitives work; the composition is missing.
+
+## Solution
+
+A thin routing facade SPI (`AgentRouter`) that bakes in three-dimensional vocabulary-aware matching — capability × interaction type × disposition — behind a single entry point. Consumers call `route(RoutingRequest)` and get a `RoutingResult` with full metadata on what drove the selection.
+
+---
+
+## New Types (api/)
+
+### RoutingRequest
+
+Builder record carrying all optional filtering dimensions. `tenancyId` is required; everything else is optional.
+
+```java
+public record RoutingRequest(
+    String tenancyId,          // required
+    String capabilityName,     // optional — capability to match
+    String interactionType,    // optional — required interaction type (vocabulary-aware)
+    String taskDomain,         // optional — epistemic domain pre-filter
+    String goalName,           // optional — filter by declared goal
+    Integer maxDepth,          // optional — max subsumption depth
+    Map<DispositionAxis, String> dispositionPreferences  // optional — preferred values per axis
+) {
+    // compact constructor validates tenancyId not null
+    // dispositionPreferences defensively copied
+}
+```
+
+Builder follows existing eidos conventions (`AgentCapability.Builder`, `AgentDisposition.Builder`):
+
+```java
+RoutingRequest.builder()
+    .tenancyId("tenant-1")
+    .capability("code-review")
+    .interactionType("QUERY")
+    .taskDomain("java")
+    .preferDisposition(DispositionAxis.AUTONOMY, "autonomous")
+    .preferDisposition(DispositionAxis.CONFLICT_MODE, "competing")
+    .build();
+```
+
+### RoutingResult
+
+Sealed type paralleling `AgentSelection` but carrying routing metadata:
+
+```java
+public sealed interface RoutingResult {
+
+    record Routed(
+        AgentDescriptor agent,
+        ResolvedCapability resolvedCapability,
+        double trustScore,
+        double diversityBonus,
+        RoutingMetadata metadata,
+        String reason
+    ) implements RoutingResult {}
+
+    record NoneAvailable(String reason) implements RoutingResult {}
+
+    record Escalated(
+        String capabilityName,
+        EscalationKind kind,
+        String reason
+    ) implements RoutingResult {}
+}
+```
+
+### RoutingMetadata
+
+Carries the per-dimension match information that drove the selection:
+
+```java
+public record RoutingMetadata(
+    Double epistemicScore,                          // confidence in taskDomain, null if no domain queried
+    MatchDegree interactionTypeMatch,               // null if no interaction type queried
+    Map<DispositionAxis, MatchDegree> dispositionMatches  // empty if no disposition queried
+) {}
+```
+
+---
+
+## SPI (api/)
+
+### AgentRouter
+
+```java
+public interface AgentRouter {
+    RoutingResult route(RoutingRequest request);
+    List<RoutingResult> routeAll(RoutingRequest request);
+}
+```
+
+- `route()` — returns the single best match, or `NoneAvailable`/`Escalated`
+- `routeAll()` — returns all qualified agents ranked by quality (best first). Empty list when none qualify.
+
+---
+
+## Default Implementation (runtime/)
+
+### DefaultAgentRouter
+
+`@ApplicationScoped` bean composing existing SPIs. Pipeline:
+
+```
+RoutingRequest
+    │
+    ▼
+┌─────────────────────────┐
+│ 1. Build AgentQuery     │  Translate RoutingRequest fields to AgentQuery
+│    from request         │  (capabilityName, tenancyId, taskDomain, goalName, maxDepth)
+└────────┬────────────────┘
+         │
+         ▼
+┌─────────────────────────┐
+│ 2. AgentRegistry.find() │  Vocabulary-aware capability matching (existing)
+│                         │  Returns List<AgentMatch> ordered by match quality
+└────────┬────────────────┘
+         │
+         ▼
+┌─────────────────────────┐
+│ 3. Interaction type     │  If interactionType specified:
+│    filter               │  For each AgentMatch, check resolved capability's
+│                         │  supportedInteractions via VocabularyRegistry.match()
+│                         │  Remove agents with no matching interaction type
+└────────┬────────────────┘
+         │
+         ▼
+┌─────────────────────────┐
+│ 4. Disposition filter   │  If dispositionPreferences specified:
+│    + scoring            │  For each remaining agent, for each requested axis:
+│                         │    - Resolve vocab URI via descriptor.vocabUriForAxis()
+│                         │    - Match requested value against agent's primary term
+│                         │      using VocabularyRegistry.match()
+│                         │    - Filter out agents with None on any axis
+│                         │  Capture per-axis MatchDegree in RoutingMetadata
+└────────┬────────────────┘
+         │
+         ▼
+┌─────────────────────────┐
+│ 5. AgentSelector.select │  Delegate to existing selector for trust scoring,
+│                         │  diversity bonus, health filtering, escalation
+└────────┬────────────────┘
+         │
+         ▼
+┌─────────────────────────┐
+│ 6. Build RoutingResult  │  Compose AgentSelection result with RoutingMetadata
+│                         │  (epistemic score, interaction match, disposition matches)
+└─────────────────────────┘
+```
+
+### Epistemic Score Extraction
+
+When `taskDomain` is specified and the selected agent has `epistemicDomains` on its resolved capability, the facade extracts the confidence score for that domain and includes it in `RoutingMetadata.epistemicScore()`. This is read-only extraction — no filtering by epistemic score (that's a consumer policy decision).
+
+### Interaction Type Matching
+
+Uses `VocabularyRegistry.match()` with the interaction type vocabulary URI (`urn:casehub:vocab:interaction-type`). This means requesting `QUERY` will match agents declaring `DIRECTIVE` (since QUERY specializes DIRECTIVE in the Searle hierarchy). The match degree is captured in `RoutingMetadata.interactionTypeMatch()`.
+
+If a capability has no `supportedInteractions` declared, it passes the filter — absence means "supports all interaction types" (open-world assumption, consistent with how eidos treats absent fields).
+
+### Disposition Matching
+
+For each axis in `dispositionPreferences`:
+
+1. Resolve the vocabulary URI for that axis on the candidate's descriptor via `vocabUriForAxis(axis)`
+2. Get the agent's primary term for that axis via `descriptor.disposition().primaryTerm(axis)`
+3. If the agent has no value on that axis, treat as `MatchDegree.None` (filtered out)
+4. Otherwise, call `VocabularyRegistry.match(vocabUri, agentTerm, requestedTerm)` for subsumption
+
+Agents with `MatchDegree.None` on **any** requested axis are filtered out. This is intentional — consumers who want loose matching omit axes from the request.
+
+### CDI Wiring
+
+```java
+@ApplicationScoped
+public class DefaultAgentRouter implements AgentRouter {
+
+    private final AgentRegistry registry;
+    private final AgentSelector selector;
+    private final VocabularyRegistry vocabularyRegistry;
+
+    @Inject
+    public DefaultAgentRouter(AgentRegistry registry,
+                              AgentSelector selector,
+                              VocabularyRegistry vocabularyRegistry) {
+        this.registry = registry;
+        this.selector = selector;
+        this.vocabularyRegistry = vocabularyRegistry;
+    }
+}
+```
+
+No `@DefaultBean` — this is a concrete `@ApplicationScoped`. Consumers displace it with `@Alternative @Priority(1)` following the standard eidos pattern. The routing module (`casehub-eidos-routing`) can later provide an `EngineAwareAgentRouter` if engine-specific logic is needed.
+
+---
+
+## What This Does NOT Do
+
+- **Does not replace AgentRegistry or AgentSelector** — composes them. Consumers using those directly continue to work.
+- **Does not add JPA or persistence** — pure CDI composition of existing beans.
+- **Does not change existing consumers** — purely additive. Migration is optional.
+- **Does not filter by epistemic score** — surfaces the score in metadata for consumer-side policy decisions.
+- **Does not introduce a new module** — lives in api/ (SPI) and runtime/ (impl).
+
+---
+
+## Consumer Migration Path
+
+### Before (qhorus-style)
+
+```java
+var query = AgentQuery.byCapabilityAndDomain("code-review", "java", tenancyId);
+var matches = registry.find(query);
+var selection = selector.select(matches, SelectionContext.of(tenancyId, "code-review", "java"));
+// pattern match on AgentSelection...
+// no interaction type filtering, no disposition matching, no epistemic visibility
+```
+
+### After
+
+```java
+var result = router.route(RoutingRequest.builder()
+    .tenancyId(tenancyId)
+    .capability("code-review")
+    .interactionType("QUERY")
+    .taskDomain("java")
+    .preferDisposition(DispositionAxis.AUTONOMY, "autonomous")
+    .build());
+
+switch (result) {
+    case RoutingResult.Routed r -> {
+        // r.agent(), r.metadata().epistemicScore(), r.metadata().dispositionMatches()
+    }
+    case RoutingResult.NoneAvailable n -> { /* ... */ }
+    case RoutingResult.Escalated e -> { /* ... */ }
+}
+```
+
+---
+
+## Testing Strategy
+
+- **Unit tests (api/):** RoutingRequest validation, RoutingMetadata construction, RoutingResult sealed type exhaustiveness
+- **Unit tests (runtime/):** DefaultAgentRouter with in-memory implementations — test each pipeline stage in isolation:
+  - Capability-only routing (delegates to find + select)
+  - Interaction type filtering (with and without vocabulary grounding)
+  - Disposition filtering + scoring (subsumption, absent values, partial axis matches)
+  - Epistemic score extraction
+  - routeAll ordering
+- **Integration tests (examples/):** End-to-end scenario combining all three dimensions with registered vocabularies
+
+---
+
+## References
+
+- `api/src/main/java/io/casehub/eidos/api/AgentRegistry.java` — SPI being composed
+- `api/src/main/java/io/casehub/eidos/api/AgentSelector.java` — SPI being composed
+- `api/src/main/java/io/casehub/eidos/api/CapabilityResolver.java` — subsumption matching utility
+- `api/src/main/java/io/casehub/eidos/api/AgentQuery.java` — existing query type (translated from RoutingRequest)
+- `api/src/main/java/io/casehub/eidos/api/AgentSelection.java` — sealed result pattern (paralleled by RoutingResult)
+- `api/src/main/java/io/casehub/eidos/api/AgentCapability.java` — capability metadata fields surfaced in RoutingMetadata
+- `api/src/main/java/io/casehub/eidos/api/AgentDisposition.java` — disposition axes used in filtering
+- `api/src/main/java/io/casehub/eidos/api/MatchDegree.java` — OWLS-MX match degree used throughout
+- `runtime/src/main/java/io/casehub/eidos/runtime/selector/SimpleAgentSelector.java` — default selector composed by router
+- `docs/protocols/universal/module-tier-structure.md` — Tier 1 api/ placement rationale
+- `docs/protocols/casehub/platform-api-scope.md` — eidos types stay in eidos-api
+- `docs/protocols/casehub/eidos-spi-agent-scope-requires-tenancy-id.md` — tenancyId required on agent-scoped methods
+- casehubio/eidos#290 — issue describing the routing facade
+- casehubio/eidos#288 — InteractionTypeTerm vocabulary (dependency)
