@@ -37,7 +37,7 @@ public class EffectiveAgentResolver {
                             .map(this::applyOverlays);
     }
 
-    private AgentDescriptor applyOverlays(AgentDescriptor descriptor) {
+    public AgentDescriptor applyOverlays(AgentDescriptor descriptor) {
         if (sortedOverlays.isEmpty()) return descriptor;
         var result = descriptor;
         for (var overlay : sortedOverlays) {
