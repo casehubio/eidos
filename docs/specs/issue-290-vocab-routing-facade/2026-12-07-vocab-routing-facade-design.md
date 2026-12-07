@@ -17,18 +17,18 @@ The gap between what eidos offers and what consumers use is the biggest missed o
 
 ## Solution
 
-A thin routing facade SPI (`AgentRouter`) that bakes in three-dimensional vocabulary-aware matching — capability × interaction type × disposition — behind a single entry point. Consumers call `route(RoutingRequest)` and get a `RoutingResult` with full metadata on what drove the selection.
+A thin routing facade SPI (`AgentRouter`) that bakes in three-dimensional vocabulary-aware matching — capability × interaction type × disposition — behind a single entry point. Consumers call `route(AgentRoutingRequest)` and get a `AgentRoutingResult` with full metadata on what drove the selection.
 
 ---
 
 ## New Types (api/)
 
-### RoutingRequest
+### AgentRoutingRequest
 
 Builder record carrying all optional filtering dimensions. `tenancyId` is required; everything else is optional.
 
 ```java
-public record RoutingRequest(
+public record AgentRoutingRequest(
     String tenancyId,          // required
     String capabilityName,     // optional — capability to match
     String interactionType,    // optional — required interaction type (vocabulary-aware)
@@ -45,7 +45,7 @@ public record RoutingRequest(
 Builder follows existing eidos conventions (`AgentCapability.Builder`, `AgentDisposition.Builder`):
 
 ```java
-RoutingRequest.builder()
+AgentRoutingRequest.builder()
     .tenancyId("tenant-1")
     .capability("code-review")
     .interactionType("QUERY")
@@ -55,38 +55,38 @@ RoutingRequest.builder()
     .build();
 ```
 
-### RoutingResult
+### AgentRoutingResult
 
 Sealed type paralleling `AgentSelection` but carrying routing metadata:
 
 ```java
-public sealed interface RoutingResult {
+public sealed interface AgentRoutingResult {
 
     record Routed(
         AgentDescriptor agent,
         ResolvedCapability resolvedCapability,
         double trustScore,
         double diversityBonus,
-        RoutingMetadata metadata,
+        AgentRoutingMetadata metadata,
         String reason
-    ) implements RoutingResult {}
+    ) implements AgentRoutingResult {}
 
-    record NoneAvailable(String reason) implements RoutingResult {}
+    record NoneAvailable(String reason) implements AgentRoutingResult {}
 
     record Escalated(
         String capabilityName,
         EscalationKind kind,
         String reason
-    ) implements RoutingResult {}
+    ) implements AgentRoutingResult {}
 }
 ```
 
-### RoutingMetadata
+### AgentRoutingMetadata
 
 Carries the per-dimension match information that drove the selection:
 
 ```java
-public record RoutingMetadata(
+public record AgentRoutingMetadata(
     Double epistemicScore,                          // confidence in taskDomain, null if no domain queried
     MatchDegree interactionTypeMatch,               // null if no interaction type queried
     Map<DispositionAxis, MatchDegree> dispositionMatches  // empty if no disposition queried
@@ -101,13 +101,13 @@ public record RoutingMetadata(
 
 ```java
 public interface AgentRouter {
-    RoutingResult route(RoutingRequest request);
-    List<RoutingResult> routeAll(RoutingRequest request);
+    AgentRoutingResult route(AgentRoutingRequest request);
+    List<AgentRoutingResult> routeAll(AgentRoutingRequest request);
 }
 ```
 
 - `route()` — returns the single best match, or `NoneAvailable`/`Escalated`. Runs the full pipeline including `AgentSelector.select()` for trust-scored final selection.
-- `routeAll()` — returns all agents that pass the filtering pipeline (steps 1-4), ranked by capability match quality (best first). Each entry carries `RoutingMetadata` but `trustScore` and `diversityBonus` are 0.0 (trust scoring is an `AgentSelector` concern, and the selector API returns a single winner). Empty list when none qualify. Consumers who need trust-scored selection use `route()`. Consumers who need a list of capable agents (for fan-out, delegation offers, or UI display) use `routeAll()`.
+- `routeAll()` — returns all agents that pass the filtering pipeline (steps 1-4), ranked by capability match quality (best first). Each entry carries `AgentRoutingMetadata` but `trustScore` and `diversityBonus` are 0.0 (trust scoring is an `AgentSelector` concern, and the selector API returns a single winner). Empty list when none qualify. Consumers who need trust-scored selection use `route()`. Consumers who need a list of capable agents (for fan-out, delegation offers, or UI display) use `routeAll()`.
 
 ---
 
@@ -118,11 +118,11 @@ public interface AgentRouter {
 `@ApplicationScoped` bean composing existing SPIs. Pipeline:
 
 ```
-RoutingRequest
+AgentRoutingRequest
     │
     ▼
 ┌─────────────────────────┐
-│ 1. Build AgentQuery     │  Translate RoutingRequest fields to AgentQuery
+│ 1. Build AgentQuery     │  Translate AgentRoutingRequest fields to AgentQuery
 │    from request         │  (capabilityName, tenancyId, taskDomain, goalName, maxDepth)
 └────────┬────────────────┘
          │
@@ -148,7 +148,7 @@ RoutingRequest
 │                         │    - Match requested value against agent's primary term
 │                         │      using VocabularyRegistry.match()
 │                         │    - Filter out agents with None on any axis
-│                         │  Capture per-axis MatchDegree in RoutingMetadata
+│                         │  Capture per-axis MatchDegree in AgentRoutingMetadata
 └────────┬────────────────┘
          │
          ▼
@@ -159,18 +159,18 @@ RoutingRequest
          │
          ▼
 ┌─────────────────────────┐
-│ 6. Build RoutingResult  │  Compose AgentSelection result with RoutingMetadata
+│ 6. Build AgentRoutingResult  │  Compose AgentSelection result with AgentRoutingMetadata
 │                         │  (epistemic score, interaction match, disposition matches)
 └─────────────────────────┘
 ```
 
 ### Epistemic Score Extraction
 
-When `taskDomain` is specified and the selected agent has `epistemicDomains` on its resolved capability, the facade extracts the confidence score for that domain and includes it in `RoutingMetadata.epistemicScore()`. This is read-only extraction — no filtering by epistemic score (that's a consumer policy decision).
+When `taskDomain` is specified and the selected agent has `epistemicDomains` on its resolved capability, the facade extracts the confidence score for that domain and includes it in `AgentRoutingMetadata.epistemicScore()`. This is read-only extraction — no filtering by epistemic score (that's a consumer policy decision).
 
 ### Interaction Type Matching
 
-Uses `VocabularyRegistry.match()` with the interaction type vocabulary URI (`urn:casehub:vocab:interaction-type`). This means requesting `QUERY` will match agents declaring `DIRECTIVE` (since QUERY specializes DIRECTIVE in the Searle hierarchy). The match degree is captured in `RoutingMetadata.interactionTypeMatch()`.
+Uses `VocabularyRegistry.match()` with the interaction type vocabulary URI (`urn:casehub:vocab:interaction-type`). This means requesting `QUERY` will match agents declaring `DIRECTIVE` (since QUERY specializes DIRECTIVE in the Searle hierarchy). The match degree is captured in `AgentRoutingMetadata.interactionTypeMatch()`.
 
 If a capability has no `supportedInteractions` declared, it passes the filter — absence means "supports all interaction types" (open-world assumption, consistent with how eidos treats absent fields).
 
@@ -235,7 +235,7 @@ var selection = selector.select(matches, SelectionContext.of(tenancyId, "code-re
 ### After
 
 ```java
-var result = router.route(RoutingRequest.builder()
+var result = router.route(AgentRoutingRequest.builder()
     .tenancyId(tenancyId)
     .capability("code-review")
     .interactionType("QUERY")
@@ -244,11 +244,11 @@ var result = router.route(RoutingRequest.builder()
     .build());
 
 switch (result) {
-    case RoutingResult.Routed r -> {
+    case AgentRoutingResult.Routed r -> {
         // r.agent(), r.metadata().epistemicScore(), r.metadata().dispositionMatches()
     }
-    case RoutingResult.NoneAvailable n -> { /* ... */ }
-    case RoutingResult.Escalated e -> { /* ... */ }
+    case AgentRoutingResult.NoneAvailable n -> { /* ... */ }
+    case AgentRoutingResult.Escalated e -> { /* ... */ }
 }
 ```
 
@@ -256,7 +256,7 @@ switch (result) {
 
 ## Testing Strategy
 
-- **Unit tests (api/):** RoutingRequest validation, RoutingMetadata construction, RoutingResult sealed type exhaustiveness
+- **Unit tests (api/):** AgentRoutingRequest validation, AgentRoutingMetadata construction, AgentRoutingResult sealed type exhaustiveness
 - **Unit tests (runtime/):** DefaultAgentRouter with in-memory implementations — test each pipeline stage in isolation:
   - Capability-only routing (delegates to find + select)
   - Interaction type filtering (with and without vocabulary grounding)
@@ -272,9 +272,9 @@ switch (result) {
 - `api/src/main/java/io/casehub/eidos/api/AgentRegistry.java` — SPI being composed
 - `api/src/main/java/io/casehub/eidos/api/AgentSelector.java` — SPI being composed
 - `api/src/main/java/io/casehub/eidos/api/CapabilityResolver.java` — subsumption matching utility
-- `api/src/main/java/io/casehub/eidos/api/AgentQuery.java` — existing query type (translated from RoutingRequest)
-- `api/src/main/java/io/casehub/eidos/api/AgentSelection.java` — sealed result pattern (paralleled by RoutingResult)
-- `api/src/main/java/io/casehub/eidos/api/AgentCapability.java` — capability metadata fields surfaced in RoutingMetadata
+- `api/src/main/java/io/casehub/eidos/api/AgentQuery.java` — existing query type (translated from AgentRoutingRequest)
+- `api/src/main/java/io/casehub/eidos/api/AgentSelection.java` — sealed result pattern (paralleled by AgentRoutingResult)
+- `api/src/main/java/io/casehub/eidos/api/AgentCapability.java` — capability metadata fields surfaced in AgentRoutingMetadata
 - `api/src/main/java/io/casehub/eidos/api/AgentDisposition.java` — disposition axes used in filtering
 - `api/src/main/java/io/casehub/eidos/api/MatchDegree.java` — OWLS-MX match degree used throughout
 - `runtime/src/main/java/io/casehub/eidos/runtime/selector/SimpleAgentSelector.java` — default selector composed by router
