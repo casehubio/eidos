@@ -339,10 +339,6 @@ public class EidosRenderPipeline {
                         if (q.family() != null) modelNode.put("family", q.family());
                         if (q.preferVendor() != null) modelNode.put("prefer-vendor", q.preferVendor());
                     }
-                    if (cap.supportedInteractions() != null && !cap.supportedInteractions().isEmpty()) {
-                        final ArrayNode arr = capNode.putArray("supportedInteractions");
-                        cap.supportedInteractions().forEach(arr::add);
-                    }
                 }
                 if (cap.inputTypes() != null && !cap.inputTypes().isEmpty()) {
                     final ArrayNode arr = capNode.putArray("inputTypes");
@@ -351,6 +347,10 @@ public class EidosRenderPipeline {
                 if (cap.outputTypes() != null && !cap.outputTypes().isEmpty()) {
                     final ArrayNode arr = capNode.putArray("outputTypes");
                     cap.outputTypes().forEach(arr::add);
+                }
+                if (cap.supportedInteractions() != null && !cap.supportedInteractions().isEmpty()) {
+                    final ArrayNode arr = capNode.putArray("supportedInteractions");
+                    cap.supportedInteractions().forEach(arr::add);
                 }
             }
         }
@@ -1105,6 +1105,10 @@ public class EidosRenderPipeline {
                 if (cap.excludedDomains() != null && !cap.excludedDomains().isEmpty()) {
                     final ArrayNode arr = capNode.putArray("excludedDomains");
                     cap.excludedDomains().forEach(arr::add);
+                }
+                if (cap.supportedInteractions() != null && !cap.supportedInteractions().isEmpty()) {
+                    final ArrayNode arr = capNode.putArray("supportedInteractions");
+                    cap.supportedInteractions().forEach(arr::add);
                 }
                 if (cap.modelRef() != null) {
                     capNode.put("model", cap.modelRef());
