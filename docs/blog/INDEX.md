@@ -13,3 +13,4 @@
 | [2026-12-06-mdp01-composed-agent-identity.md](2026-12-06-mdp01-composed-agent-identity.md) | 2026-12-06 | EffectiveAgentResolver SPI: general-purpose overlay composition replacing findEffective(), with LivedDispositionSource preserved as a typed facade |
 | [2026-12-07-mdp01-the-feature-nobody-uses.md](2026-12-07-mdp01-the-feature-nobody-uses.md) | 2026-12-07 | Roadmap research: eidos consumers barely use its rich signals; speech act taxonomy from qhorus is the highest-impact next move |
 | [2026-12-07-mdp02-when-agents-learn-to-speak.md](2026-12-07-mdp02-when-agents-learn-to-speak.md) | 2026-12-07 | Moved qhorus speech act taxonomy into eidos-vocab as InteractionTypeTerm with Searle hierarchy; added supportedInteractions to AgentCapability |
+| [2026-12-07-mdp03-one-call-three-dimensions.md](2026-12-07-mdp03-one-call-three-dimensions.md) | 2026-12-07 | AgentRouter facade — single entry point for three-dimensional vocab-aware agent matching |
