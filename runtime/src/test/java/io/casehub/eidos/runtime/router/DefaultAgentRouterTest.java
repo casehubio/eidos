@@ -206,6 +206,62 @@ class DefaultAgentRouterTest {
         assertInstanceOf(AgentRoutingResult.Routed.class, result);
     }
 
+    // --- vocab subsumption paths ---
+
+    @Test
+    void route_disposition_specialization_passes() {
+        var agent = AgentDescriptor.builder()
+            .agentId("a1").name("a1").slot("test").tenancyId("t1")
+            .capabilities(List.of(AgentCapability.builder().name("code-review").build()))
+            .disposition(AgentDisposition.builder().autonomy("highly-autonomous").build())
+            .dispositionVocabulary("urn:test:vocab")
+            .build();
+        registry.register(agent);
+        vocabRegistry.setMatchResult("highly-autonomous", "autonomous", new MatchDegree.Specialization(1));
+        var result = router.route(AgentRoutingRequest.builder()
+            .tenancyId("t1").capability("code-review")
+            .preferDisposition(DispositionAxis.AUTONOMY, "autonomous").build());
+        assertInstanceOf(AgentRoutingResult.Routed.class, result);
+    }
+
+    @Test
+    void route_interaction_type_plugin_passes() {
+        var agent = agentWithInteraction("a1", "t1", "code-review", List.of("directive"));
+        registry.register(agent);
+        vocabRegistry.setMatchResult("directive", "query", new MatchDegree.Plugin(1));
+        var result = router.route(AgentRoutingRequest.builder()
+            .tenancyId("t1").capability("code-review")
+            .interactionType("query").build());
+        assertInstanceOf(AgentRoutingResult.Routed.class, result);
+    }
+
+    @Test
+    void route_interaction_type_specialization_filtered_out() {
+        var agent = agentWithInteraction("a1", "t1", "code-review", List.of("query"));
+        registry.register(agent);
+        vocabRegistry.setMatchResult("query", "directive", new MatchDegree.Specialization(1));
+        var result = router.route(AgentRoutingRequest.builder()
+            .tenancyId("t1").capability("code-review")
+            .interactionType("directive").build());
+        assertInstanceOf(AgentRoutingResult.NoneAvailable.class, result);
+    }
+
+    @Test
+    void route_interaction_type_checks_all_capabilities_when_no_capability_queried() {
+        var agent = AgentDescriptor.builder()
+            .agentId("a1").name("a1").slot("test").tenancyId("t1")
+            .capabilities(List.of(
+                AgentCapability.builder().name("review").supportedInteractions(List.of("command")).build(),
+                AgentCapability.builder().name("analyze").supportedInteractions(List.of("query")).build()
+            ))
+            .build();
+        registry.register(agent);
+        var result = router.route(AgentRoutingRequest.builder()
+            .tenancyId("t1")
+            .interactionType("query").build());
+        assertInstanceOf(AgentRoutingResult.Routed.class, result);
+    }
+
     // --- helpers ---
 
     private static AgentDescriptor agentWith(String id, String tenancyId, String capability) {
@@ -303,6 +359,12 @@ class DefaultAgentRouterTest {
     }
 
     static class StubVocabRegistry implements VocabularyRegistry {
+        private final Map<String, MatchDegree> matchOverrides = new java.util.HashMap<>();
+
+        void setMatchResult(String declared, String requested, MatchDegree degree) {
+            matchOverrides.put(declared + "|" + requested, degree);
+        }
+
         @Override public <T extends Enum<T> & VocabularyTerm> void register(Class<T> vocabEnum) {}
         @Override public void register(String uri, String name, String version, String description, List<? extends VocabularyTerm> terms) {}
         @Override public boolean isRegistered(String uri) { return false; }
@@ -315,7 +377,10 @@ class DefaultAgentRouterTest {
         @Override public <S extends Enum<S> & VocabularyTerm, T extends Enum<T> & VocabularyTerm> Optional<T> equivalentValues(S from, Class<T> targetVocab) { return Optional.empty(); }
         @Override public <S extends Enum<S> & VocabularyTerm, T extends Enum<T> & VocabularyTerm> Optional<T> equivalentValues(S from, Class<T> targetVocab, DispositionAxis axis) { return Optional.empty(); }
         @Override public Optional<VocabularyInfo> vocabularyMetadata(String uri) { return Optional.empty(); }
-        @Override public MatchDegree match(String vocabUri, String declaredValue, String requestedValue) { return new MatchDegree.None(); }
+        @Override public MatchDegree match(String vocabUri, String declaredValue, String requestedValue) {
+            var key = declaredValue + "|" + requestedValue;
+            return matchOverrides.getOrDefault(key, new MatchDegree.None());
+        }
         @Override public List<? extends VocabularyTerm> ancestors(String vocabUri, String value) { return List.of(); }
         @Override public List<? extends VocabularyTerm> descendants(String vocabUri, String value) { return List.of(); }
         @Override public boolean subsumes(String vocabUri, String parentValue, String childValue) { return false; }
