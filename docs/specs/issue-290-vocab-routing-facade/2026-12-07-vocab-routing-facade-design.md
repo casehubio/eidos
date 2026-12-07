@@ -106,8 +106,8 @@ public interface AgentRouter {
 }
 ```
 
-- `route()` — returns the single best match, or `NoneAvailable`/`Escalated`
-- `routeAll()` — returns all qualified agents ranked by quality (best first). Empty list when none qualify.
+- `route()` — returns the single best match, or `NoneAvailable`/`Escalated`. Runs the full pipeline including `AgentSelector.select()` for trust-scored final selection.
+- `routeAll()` — returns all agents that pass the filtering pipeline (steps 1-4), ranked by capability match quality (best first). Each entry carries `RoutingMetadata` but `trustScore` and `diversityBonus` are 0.0 (trust scoring is an `AgentSelector` concern, and the selector API returns a single winner). Empty list when none qualify. Consumers who need trust-scored selection use `route()`. Consumers who need a list of capable agents (for fan-out, delegation offers, or UI display) use `routeAll()`.
 
 ---
 
