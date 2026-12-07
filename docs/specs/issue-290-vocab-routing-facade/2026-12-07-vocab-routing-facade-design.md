@@ -80,13 +80,6 @@ public sealed interface AgentRoutingResult {
         EscalationKind kind,
         String reason
     ) implements AgentRoutingResult {}
-
-    /** Returned by routeAll() — passed all filters but not trust-scored. */
-    record Candidate(
-        AgentDescriptor agent,
-        ResolvedCapability resolvedCapability,
-        AgentRoutingMetadata metadata
-    ) implements AgentRoutingResult {}
 }
 ```
 
@@ -102,6 +95,18 @@ public record AgentRoutingMetadata(
 ) {}
 ```
 
+### AgentRoutingCandidate
+
+Standalone record returned by `routeAll()`. Not part of the `AgentRoutingResult` sealed hierarchy — there is no polymorphic relationship between candidates (filter-pass, not trust-scored) and routing results (trust-scored selection outcomes). Keeping them separate avoids dead switch branches when consumers pattern-match on `route()` results.
+
+```java
+public record AgentRoutingCandidate(
+    AgentDescriptor agent,
+    ResolvedCapability resolvedCapability,
+    AgentRoutingMetadata metadata
+) {}
+```
+
 ---
 
 ## SPI (api/)
@@ -111,12 +116,12 @@ public record AgentRoutingMetadata(
 ```java
 public interface AgentRouter {
     AgentRoutingResult route(AgentRoutingRequest request);
-    List<AgentRoutingResult.Candidate> routeAll(AgentRoutingRequest request);
+    List<AgentRoutingCandidate> routeAll(AgentRoutingRequest request);
 }
 ```
 
 - `route()` — returns the single best match, or `NoneAvailable`/`Escalated`. Runs the full pipeline including `AgentSelector.select()` for trust-scored final selection.
-- `routeAll()` — returns all agents that pass the filtering pipeline (steps 1-4) as `Candidate` records, ranked by capability match quality (best first). `Candidate` carries `AgentRoutingMetadata` but intentionally omits trust fields — trust scoring is a selection concern, not a filtering concern. This distinction is type-safe: consumers cannot confuse "trust not computed" with "trust score is zero." Empty list when none qualify. Consumers who need trust-scored selection use `route()`. Consumers who need a list of capable agents (for fan-out, delegation offers, or UI display) use `routeAll()`.
+- `routeAll()` — returns all agents that pass the filtering and health pipeline (steps 1-4b) as `AgentRoutingCandidate` records. When `capabilityName` is specified, results are ranked by capability match quality (best first, per OWLS-MX ordering from `AgentRegistry.find()`). When no capability is queried, ordering is by agent ID (deterministic but without semantic ranking). `AgentRoutingCandidate` carries `AgentRoutingMetadata` but intentionally omits trust fields — trust scoring is a selection concern, not a filtering concern. This distinction is type-safe: consumers cannot confuse "trust not computed" with "trust score is zero." Empty list when none qualify. Consumers who need trust-scored selection use `route()`. Consumers who need a list of capable agents (for fan-out, delegation offers, or UI display) use `routeAll()`.
 
 ---
 
@@ -178,8 +183,19 @@ AgentRoutingRequest
          │
          ▼
 ┌─────────────────────────┐
+│ 4b. Health filter       │  For each remaining agent, probe CapabilityHealth.
+│                         │  Pass: Ready, Degraded, EpistemicallyWeak, BehavioralViolation
+│                         │  Filter out: Overloaded, Unavailable, Excluded
+│                         │  Runs for BOTH route() and routeAll().
+│                         │  routeAll() exits here → build AgentRoutingCandidate list.
+│                         │  route() continues to step 5.
+└────────┬────────────────┘
+         │
+         ▼
+┌─────────────────────────┐
 │ 5. AgentSelector.select │  Delegate to existing selector for trust scoring,
-│                         │  diversity bonus, health filtering, escalation
+│    (route() only)       │  diversity bonus, escalation. The selector may
+│                         │  redundantly re-check health (harmless — idempotent).
 └────────┬────────────────┘
          │
          ▼
@@ -222,6 +238,8 @@ Steps 3-5 operate on **effective** descriptors — after `EffectiveAgentResolver
 
 The router then reconstructs `AgentMatch` records with effective descriptors: `new AgentMatch(effectiveDesc, match.resolvedCapability())`. This ensures that **all subsequent pipeline steps, including `AgentSelector.select()` in step 5**, see overlay-modified identity. Without this reconstruction, the selector's health filtering and trust scoring would operate on pre-overlay descriptors — the router and selector would disagree about an agent's identity.
 
+**Overlay capability-invariance:** The reconstructed `AgentMatch` retains the original `resolvedCapability` from step 2. This is correct because the overlay contract prohibits capability modification — the only production overlay (`DispositionOverlayAdapter`) modifies disposition exclusively, and the `AgentIdentityOverlay` interface's `assertIdentityInvariance` check enforces that `agentId` and `tenancyId` are immutable. If a future `AgentIdentityOverlay` implementation modifies capabilities (adds, removes, or renames them), the `resolvedCapability` coherence between the original and effective descriptors must be re-evaluated at the overlay contract level — not in the routing facade. At that point, `EffectiveAgentResolver.applyOverlays` should either re-resolve capabilities or extend its invariance check to cover capability identity.
+
 ### CDI Wiring
 
 ```java
@@ -232,16 +250,19 @@ public class DefaultAgentRouter implements AgentRouter {
     private final AgentSelector selector;
     private final VocabularyRegistry vocabularyRegistry;
     private final EffectiveAgentResolver effectiveAgentResolver;
+    private final CapabilityHealth capabilityHealth;
 
     @Inject
     public DefaultAgentRouter(AgentRegistry registry,
                               AgentSelector selector,
                               VocabularyRegistry vocabularyRegistry,
-                              EffectiveAgentResolver effectiveAgentResolver) {
+                              EffectiveAgentResolver effectiveAgentResolver,
+                              CapabilityHealth capabilityHealth) {
         this.registry = registry;
         this.selector = selector;
         this.vocabularyRegistry = vocabularyRegistry;
         this.effectiveAgentResolver = effectiveAgentResolver;
+        this.capabilityHealth = capabilityHealth;
     }
 }
 ```
