@@ -126,8 +126,8 @@ The extension block structure mirrors the existing `assembleA2aCard()` output �
 | `version()` | `version` | Direct copy |
 | — | `supportedInterfaces` | From A2AServerConfig.interfaces |
 | — | `capabilities` | Protocol flags from A2AServerConfig |
-| All capability inputTypes | `defaultInputModes` | Union, deduplicated |
-| All capability outputTypes | `defaultOutputModes` | Union, deduplicated |
+| All capability inputTypes | `defaultInputModes` | Union, deduplicated. A2A expects MIME types; eidos uses semantic labels. Map known labels to MIME types (e.g. "text" → "text/plain", "code" → "text/plain", "json" → "application/json"). Unknown labels pass through as `application/x-eidos-{label}`. |
+| All capability outputTypes | `defaultOutputModes` | Same mapping as inputModes |
 | `capabilities[]` | `skills[]` | Per-capability mapping (see below) |
 | `provider()` | `provider.organization` | Direct copy |
 | — | `signatures` | From DocumentSigningService |
