@@ -2,7 +2,6 @@ package io.casehub.eidos.core.a2a;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.langchain4j.model.chat.ChatModel;
-import io.casehub.eidos.api.AgentCapability;
 import io.casehub.eidos.api.AgentDescriptor;
 import io.casehub.eidos.api.VocabularyRegistry;
 import io.casehub.eidos.core.renderer.EidosRenderPipeline;
@@ -10,13 +9,16 @@ import io.casehub.platform.api.signing.document.DocumentSigningService;
 import io.casehub.platform.api.signing.document.SigningIdentity;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 public class A2ACardEmitter {
+
+    private static final Logger LOG = Logger.getLogger(A2ACardEmitter.class.getName());
 
     private final EidosRenderPipeline pipeline;
     private final VocabularyRegistry vocab;
@@ -44,9 +46,7 @@ public class A2ACardEmitter {
         var outputModes = aggregateModes(descriptor, false);
 
         var extensionData = EidosExtensionBuilder.build(descriptor, pipeline, mapper);
-        var extension = new LinkedHashMap<String, Object>();
-        extension.put("name", "casehub-eidos");
-        extension.put("data", extensionData);
+        var extension = new A2AExtension("casehub-eidos", extensionData);
 
         var capabilities = new A2ACapabilities(
                 serverConfig.streaming() ? true : null,
@@ -61,7 +61,7 @@ public class A2ACardEmitter {
                 descriptor.name(),
                 description,
                 descriptor.version() != null ? descriptor.version() : "0.1",
-                new ArrayList<>(serverConfig.interfaces()),
+                serverConfig.interfaces(),
                 capabilities,
                 inputModes.isEmpty() ? List.of("text/plain") : inputModes,
                 outputModes.isEmpty() ? List.of("text/plain") : outputModes,
@@ -70,14 +70,7 @@ public class A2ACardEmitter {
                 List.of());
 
         var signatures = sign(card, descriptor);
-        if (signatures.isEmpty()) {
-            return card;
-        }
-        return new A2AAgentCard(
-                card.name(), card.description(), card.version(),
-                card.supportedInterfaces(), card.capabilities(),
-                card.defaultInputModes(), card.defaultOutputModes(),
-                card.skills(), card.provider(), signatures);
+        return signatures.isEmpty() ? card : card.withSignatures(signatures);
     }
 
     private List<A2ASkill> mapSkills(AgentDescriptor descriptor) {
@@ -112,12 +105,14 @@ public class A2ACardEmitter {
 
     private List<A2ASignature> sign(A2AAgentCard card, AgentDescriptor descriptor) {
         try {
+            // TODO: replace with JCS (RFC 8785) canonicalization for production signing
             var json = A2ACardSerializer.toJson(card, mapper);
             var canonical = json.getBytes(StandardCharsets.UTF_8);
             var identity = new SigningIdentity(
                     descriptor.agentId(),
                     descriptor.tenancyId());
             var sig = signer.signDetached(canonical, identity);
+            // TODO: derive algorithm from signing key type instead of hardcoding RS256
             return sig.map(s -> List.of(new A2ASignature(
                     Base64.getUrlEncoder().withoutPadding()
                             .encodeToString("{\"alg\":\"RS256\"}".getBytes(StandardCharsets.UTF_8)),
@@ -125,6 +120,7 @@ public class A2ACardEmitter {
                             .encodeToString(s.signatureBytes())
             ))).orElse(List.of());
         } catch (Exception e) {
+            LOG.log(Level.WARNING, "A2A card signing failed for agent " + descriptor.agentId(), e);
             return List.of();
         }
     }

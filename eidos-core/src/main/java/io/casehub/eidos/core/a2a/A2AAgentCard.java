@@ -30,4 +30,10 @@ public record A2AAgentCard(
         skills = List.copyOf(skills);
         signatures = signatures != null ? List.copyOf(signatures) : List.of();
     }
+
+    public A2AAgentCard withSignatures(List<A2ASignature> newSignatures) {
+        return new A2AAgentCard(name, description, version, supportedInterfaces,
+                                capabilities, defaultInputModes, defaultOutputModes, skills,
+                                provider, newSignatures);
+    }
 }

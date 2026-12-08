@@ -101,9 +101,8 @@ class A2ACardEmitterIntegrationTest {
 
         var card = emitter.emit(descriptor, defaultConfig());
 
-        var ext = (Map<String, Object>) card.capabilities().extensions().getFirst();
-        var extData = (Map<String, Object>) ext.get("data");
-        var routing = (Map<String, Object>) extData.get("routingSignals");
+        var ext = card.capabilities().extensions().getFirst();
+        var routing = (Map<String, Object>) ext.data().get("routingSignals");
         var reviewSignals = (Map<String, Object>) routing.get("review");
 
         assertEquals(0.9, ((Number) reviewSignals.get("qualityHint")).doubleValue(), 0.001);

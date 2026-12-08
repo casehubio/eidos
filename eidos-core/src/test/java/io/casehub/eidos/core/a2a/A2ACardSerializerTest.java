@@ -68,9 +68,7 @@ class A2ACardSerializerTest {
 
     @Test
     void extensions_nested_under_capabilities() throws Exception {
-        var ext = new LinkedHashMap<String, Object>();
-        ext.put("name", "casehub-eidos");
-        ext.put("data", Map.of("schemaVersion", "1.0"));
+        var ext = new A2AExtension("casehub-eidos", Map.of("schemaVersion", "1.0"));
         var card = new A2AAgentCard("Test", "desc", "1.0",
                 List.of(new A2AInterface("https://x.com", ProtocolBinding.JSONRPC, "1.0", null)),
                 new A2ACapabilities(null, null, true, List.of(ext)),

@@ -90,10 +90,9 @@ class A2ACardEmitterTest {
         var card = emitter.emit(descriptor, defaultConfig());
 
         assertFalse(card.capabilities().extensions().isEmpty());
-        var ext = (Map<String, Object>) card.capabilities().extensions().getFirst();
-        assertEquals("casehub-eidos", ext.get("name"));
-        var data = (Map<String, Object>) ext.get("data");
-        assertEquals("1.0", data.get("schemaVersion"));
+        var ext = card.capabilities().extensions().getFirst();
+        assertEquals("casehub-eidos", ext.name());
+        assertEquals("1.0", ext.data().get("schemaVersion"));
     }
 
     @Test
