@@ -179,7 +179,7 @@ Activation steering interacts differently with each:
 
 ## 4. Extension Points
 
-If activation steering APIs become available from model providers, the following extension points would be needed. These are architectural placeholders — no implementation is planned.
+If activation steering APIs become available from model providers, the following extension points would be needed. These are conceptual shapes showing where the architecture would need to flex — not API proposals. The signatures are illustrative.
 
 ### 4.1 SteeringVectorProvider SPI (Eidos)
 
