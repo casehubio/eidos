@@ -66,6 +66,18 @@ documentation_index:
 - topic: Configuration
   document: docs/guides/consumer-guide.md
   section: §Configuration
+- topic: Modules to depend on
+  document: docs/guides/consumer-guide.md
+  section: §Modules to Depend On
+- topic: System prompt rendering
+  document: docs/guides/consumer-guide.md
+  section: §SystemPromptRenderer
+- topic: Knowledge graph
+  document: docs/guides/consumer-guide.md
+  section: §Knowledge Graph
+- topic: A2A agent card bridge
+  document: docs/guides/consumer-guide.md
+  section: §A2A Agent Card Bridge
 build:
   commands:
   - 'mvn clean install                        # build all modules'
@@ -82,8 +94,7 @@ repo_sections:
 
     - **No existing installations** — no deployed instances. All schema changes go directly into base migration files.
 
-
-    ---'
+    '
 critical_gotchas:
 - '**Two-layer capability model.** `AgentDescriptor` (static, declared) + `CapabilityHealth.probe()` (dynamic, dispatch-time).
   Missing probe → stale capabilities silently dispatched to.'

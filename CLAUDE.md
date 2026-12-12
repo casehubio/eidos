@@ -96,6 +96,10 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 | Vocabulary system | `docs/guides/consumer-guide.md` | §VocabularyRegistry |
 | Organizational model | `docs/guides/consumer-guide.md` | §Organizational Model |
 | Configuration | `docs/guides/consumer-guide.md` | §Configuration |
+| Modules to depend on | `docs/guides/consumer-guide.md` | §Modules to Depend On |
+| System prompt rendering | `docs/guides/consumer-guide.md` | §SystemPromptRenderer |
+| Knowledge graph | `docs/guides/consumer-guide.md` | §Knowledge Graph |
+| A2A agent card bridge | `docs/guides/consumer-guide.md` | §A2A Agent Card Bridge |
 
 ---
 
@@ -119,7 +123,6 @@ mvn test -pl api                          # single module
 - **Slot is an open String** — domain apps define their own vocabulary. Platform never constrains.
 - **No existing installations** — no deployed instances. All schema changes go directly into base migration files.
 
----
 
 ---
 
