@@ -466,6 +466,23 @@ No existing installations -- no deployed instances in production. All schema cha
 
 ---
 
+## A2A Agent Card Bridge
+
+Eidos can emit Google A2A v1.0 Agent Cards from `AgentDescriptor` instances. The `A2ACardEmitter` orchestrates the pipeline: description synthesis (LLM or structural fallback), capability tag derivation, MIME type mapping, and JSON serialization. Cards include slot, vocabulary-grounded disposition, capability routing signals, and framework metadata.
+
+Key types (in `api` and `eidos-core`):
+- `A2ACardEmitter` — orchestrator: `emit(AgentDescriptor) → A2ACard`
+- `A2ACardSerializer` — JSON serialization for `/.well-known/agent.json`
+- `DescriptionSynthesizer` — LLM-enriched or structural capability descriptions
+- `TagDeriver` — derives A2A capability tags from eidos capability metadata
+- `MimeMapper` — maps `inputTypes`/`outputTypes` to IANA MIME types
+
+The card hosting endpoint (`/.well-known/agent.json`) lives in `casehub-qhorus` — eidos provides the data model and emission, qhorus hosts the HTTP endpoint.
+
+**Coming next:** Card signing (JWS Ed25519, eidos#293), identity drift detection (eidos#292), A2A v1.1+ protocol evolution (eidos#296).
+
+---
+
 ## What This Repo Does NOT Do
 
 - Trust scoring -- that is `casehub-ledger`
