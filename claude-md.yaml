@@ -1,0 +1,97 @@
+name: casehub-eidos
+stack: Java 21 (on Java 26 JVM), Quarkus 3.39.3
+github: casehubio/eidos
+work_tracking: true
+routing:
+- artifact: adr
+  destination: project
+  notes: '`docs/adr/` — promoted at epic close'
+- artifact: specs
+  destination: project
+  notes: '`docs/specs/` — promoted at epic close'
+- artifact: arc42stories
+  destination: project
+  notes: '`ARC42STORIES.MD` at project root'
+- artifact: blog
+  destination: project
+  notes: '`docs/blog/` — promoted at work end'
+- artifact: plans
+  destination: workspace
+  notes: stay permanently
+- artifact: design
+  destination: workspace
+  notes: epic journal stays in workspace
+- artifact: snapshots
+  destination: workspace
+  notes: stay permanently
+- artifact: handover
+  destination: workspace
+documentation_index:
+- topic: Module structure
+  document: docs/guides/contributor-guide.md
+  section: §Module Structure
+- topic: BehavioralSignalStore, AgentStateStore
+  document: docs/guides/contributor-guide.md
+  section: §Internal Architecture
+- topic: Behavioral contracts & compliance
+  document: docs/guides/contributor-guide.md
+  section: §Behavioral Contracts
+- topic: Identity composition (EffectiveAgentResolver)
+  document: docs/guides/contributor-guide.md
+  section: §Identity Composition
+- topic: Agent selection & diversity
+  document: docs/guides/contributor-guide.md
+  section: §Agent Selection and Diversity Assessment
+- topic: Render pipeline & A2A_CARD
+  document: docs/guides/contributor-guide.md
+  section: §Render Pipeline
+- topic: Jungian personality framework (JPAF)
+  document: docs/guides/contributor-guide.md
+  section: §Jungian Personality Framework
+- topic: Eval harness (judges, profiles)
+  document: docs/guides/contributor-guide.md
+  section: §Eval Harness
+- topic: Flyway migrations
+  document: docs/guides/contributor-guide.md
+  section: §Flyway Migrations
+- topic: Consumer APIs (AgentDescriptor, Registry, Health)
+  document: docs/guides/consumer-guide.md
+  section: §Key Abstractions
+- topic: Vocabulary system
+  document: docs/guides/consumer-guide.md
+  section: §VocabularyRegistry
+- topic: Organizational model
+  document: docs/guides/consumer-guide.md
+  section: §Organizational Model
+- topic: Configuration
+  document: docs/guides/consumer-guide.md
+  section: §Configuration
+build:
+  commands:
+  - 'mvn clean install                        # build all modules'
+  - 'mvn test                                  # full test suite'
+  - 'mvn test -pl api                          # single module'
+  notes:
+  - '**Use `mvn` not `./mvnw`** — wrapper not configured.'
+repo_sections:
+- title: Key Design Rules
+  content: '- **Nothing goes in `casehub-platform-api`** — `AgentDescriptor` et al. are Eidos domain types. Repos that need
+    them depend on `casehub-eidos-api`.
+
+    - **Slot is an open String** — domain apps define their own vocabulary. Platform never constrains.
+
+    - **No existing installations** — no deployed instances. All schema changes go directly into base migration files.
+
+
+    ---'
+critical_gotchas:
+- '**Two-layer capability model.** `AgentDescriptor` (static, declared) + `CapabilityHealth.probe()` (dynamic, dispatch-time).
+  Missing probe → stale capabilities silently dispatched to.'
+- '**`MAX_CAPABILITIES = 20` per descriptor.** Validated in compact constructor and DDL. Exceeding silently drops capabilities.'
+- '**Memory backend exclusivity.** Do NOT combine `InMemoryAgentStateStore` with JPA in the same scope — silent store split.'
+- '**`@ApplicationScoped` not `@DefaultBean` on `EidosSystemPromptRenderer`.** Consumers displace with `@DefaultBean` fallback
+  per Pattern B — if you add `@DefaultBean` here, the renderer silently deactivates when any consumer provides one.'
+- '**`BehavioralSignalStore.record()` requires declared capability name** — use `CapabilityResolver.resolve()` first. Recording
+  against a query tag silently skips compliance signals.'
+repo_key: eidos
+project_type: java
