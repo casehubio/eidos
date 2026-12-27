@@ -1,5 +1,5 @@
 ---
-layout: post
+sdtlayout: post
 title: "Where Personality Lives"
 date: 2026-12-09
 entry_type: note
